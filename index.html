@@ -1,0 +1,836 @@
+<title>CanDash</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,500;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday app, warm and quick, like a delivery app turned toward giving
+   IDEA a DoorDash-style marketplace: donors request a pickup, the nearest online driver takes it
+   PICTURE a live dispatch map: houses, online drivers, the food bank, the route being driven
+   COLOUR white ground, brand blue #1d5cff to violet #8a2be2 gradient fields, deep indigo ink, green for go
+   TYPE Nunito 900 italic for wordmark and titles, Nunito for text
+   LAYOUT laptop: flow column left, sticky map + summary right; phone: stacked with a sticky bottom bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0a1d);--panel:light-dark(#f5f6ff,#16132e);--line:light-dark(#dfe2f5,#2c2850);--ink:light-dark(#13143a,#eef0ff);--muted:light-dark(#5a5f86,#a6a9cf);--blue:light-dark(#1d5cff,#5b8bff);--violet:light-dark(#7b2cf0,#a77bff);--ok:light-dark(#0f8a5f,#3fd39a);--warn:light-dark(#b45309,#fbbf24);--grad:linear-gradient(120deg,#1a6bff 0%,#4a46f5 50%,#8a2be2 100%);--road:light-dark(#e8eafb,#221e44);--block:light-dark(#f7f8ff,#13112a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header.top.dasher{background:linear-gradient(120deg,#0e1a5e 0%,#2a1f8f 55%,#5b21b6 100%)}
+.foot{text-align:center;color:var(--muted);font-weight:700;padding:8px 16px calc(120px + env(safe-area-inset-bottom,0px))}
+.foot a{color:var(--blue);font-weight:900}
+.banks{border:0;padding:0;margin:16px 0 0}
+.banks legend{font-weight:900;padding:0;margin-bottom:2px}
+.bankopt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer;background:var(--bg)}
+.bankopt:has(input:checked){border-color:var(--violet);box-shadow:0 0 0 3px color-mix(in srgb,var(--violet) 15%,transparent)}
+.bankopt input{width:20px;height:20px;accent-color:var(--violet);flex:none;margin-top:2px}
+.bankopt small{display:block;color:var(--muted);font-weight:700}
+.open{color:var(--ok)}.closed{color:var(--warn)}
+header.top{background:var(--grad);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+header.top .wrap{display:flex;align-items:center;gap:12px 16px;padding-block:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+.brand b{font:italic 900 28px/1 Nunito,sans-serif;letter-spacing:-.02em}
+.brand small{display:block;font-weight:800;font-size:13px;opacity:.9}
+.modes{display:flex;background:rgba(255,255,255,.16);border-radius:999px;padding:4px;gap:4px}
+.modes a{color:#fff;text-decoration:none;font-weight:900;padding:8px 18px;border-radius:999px;min-height:40px;display:flex;align-items:center}
+.modes a[aria-current=page]{background:#fff;color:#3b3bd6}
+.addrpill{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 14px;color:#fff;cursor:pointer;font-weight:800;max-width:100%}
+.addrpill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:640px){.modes{order:3;width:100%}.modes a{flex:1;justify-content:center}.addrpill{margin-left:auto}}
+main.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:32px;padding-block:28px 24px}
+@media(max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}}
+h1{font:italic 900 clamp(30px,4.4vw,44px)/1.05 Nunito,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:900 22px/1.15 Nunito,sans-serif;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--grad);color:#fff;font-size:15px;flex:none}
+.lead{color:var(--muted);margin:0 0 22px;font-size:17px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.grid3{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.8fr);gap:12px}
+@media(max-width:560px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+label.f{display:block;font-weight:800;font-size:14px;margin-bottom:12px}
+label.f input,label.f textarea,label.f select,.search{display:block;width:100%;margin-top:4px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;font-weight:600}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
+textarea{resize:vertical;min-height:64px}
+.err{color:#d7263d;font-weight:800;font-size:14px;margin:4px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:13px 20px;font-weight:900;font-size:16px;cursor:pointer;min-height:48px;background:var(--grad);color:#fff;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn.ghost{background:var(--bg);color:var(--blue);border:1.5px solid var(--blue)}
+.btn.go{background:var(--ok)}
+.btn.block{width:100%}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .search{flex:1 1 200px;margin:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:thin}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;font-weight:800;cursor:pointer;white-space:nowrap;min-height:38px;padding:6px 14px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--grad);border-color:transparent;color:#fff}
+.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.item{background:var(--bg);border:1.5px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.item.in{border-color:var(--blue)}
+.item b{font-size:15px;line-height:1.2}
+.item small{color:var(--muted);font-weight:700}
+.qty{display:flex;align-items:center;gap:6px;margin-top:auto}
+.qty button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-weight:900;font-size:18px;cursor:pointer;line-height:1}
+.qty button.add{background:var(--grad);color:#fff;border:0}
+.qty output{min-width:24px;text-align:center;font-weight:900;font-variant-numeric:tabular-nums}
+.custom{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:end}
+.custom label.f{flex:1 1 180px;margin:0}
+.custom label.f.sm{flex:0 1 90px}
+aside{position:sticky;top:16px;align-self:start}
+@media(max-width:900px){aside{position:static}}
+.map{position:relative;height:300px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--block)}
+.map.tall{height:380px}
+.map>svg,.map .lmap{position:absolute;inset:0;width:100%;height:100%}
+.map .tag{z-index:1100;position:absolute;left:12px;bottom:12px;right:12px;width:fit-content;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800}
+.summary{margin-top:16px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line);font-weight:700}
+.line span:last-child{text-align:right}
+.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);font-weight:700;padding:10px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font:900 24px/1.1 Nunito,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat small{font-size:13px;color:var(--muted);font-weight:800}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:700;font-size:15px;margin:10px 0;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--violet);flex:none;margin-top:1px}
+.cartbar{display:none}
+@media(max-width:900px){.cartbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;gap:12px;align-items:center;background:var(--bg);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}.cartbar div{flex:1;font-weight:800}.cartbar small{display:block;color:var(--muted)}}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(10,8,30,.55);display:grid;place-items:center;padding:16px}
+.sheet .card{width:min(560px,100%);max-height:calc(100svh - 32px);overflow:auto;margin:0;background:var(--bg)}
+.x{float:right;border:0;background:var(--panel);width:40px;height:40px;border-radius:50%;font-size:20px;cursor:pointer;font-weight:900}
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;border:2px dashed var(--blue);border-radius:16px;padding:22px;text-align:center;cursor:pointer;font-weight:800;color:var(--blue)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.preview{display:flex;gap:14px;align-items:center;margin-top:14px}
+.preview img{width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.result{margin-top:14px;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--violet);animation:sp .8s linear infinite;display:inline-block;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.steps{list-style:none;padding:0;margin:18px 0}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:start;padding-bottom:16px;position:relative;color:var(--muted);font-weight:700}
+.steps li::before{content:"";width:18px;height:18px;border-radius:50%;border:3px solid var(--line);background:var(--bg);margin:3px 0 0 2px;z-index:1}
+.steps li::after{content:"";position:absolute;left:12px;top:24px;bottom:0;width:3px;background:var(--line)}
+.steps li:last-child::after{display:none}
+.steps li.done,.steps li.now{color:var(--ink)}
+.steps li.done::before{background:var(--violet);border-color:var(--violet)}
+.steps li.done::after{background:var(--violet)}
+.steps li.now::before{border-color:var(--blue);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 25%,transparent)}
+.steps time{font-size:14px;white-space:nowrap}
+.driver{display:flex;gap:14px;align-items:center}
+.avatar{width:56px;height:56px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font:900 22px Nunito,sans-serif;flex:none}
+.driver b{font-size:18px}
+.driver small{display:block;color:var(--muted);font-weight:700}
+.eta{margin-left:auto;text-align:right;white-space:nowrap}
+.eta b{display:block;font:900 30px/1 Nunito,sans-serif;color:var(--blue)}
+.note{color:var(--muted);font-size:13px;font-weight:700;margin-top:10px}
+.demo{background:color-mix(in srgb,var(--warn) 16%,var(--bg));color:var(--ink);font-weight:800;font-size:14px;padding-block:10px;border-bottom:1px solid var(--line)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:800;max-width:calc(100% - 32px)}
+/* driver */
+.online{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.switch{position:relative;width:76px;height:42px;border-radius:999px;border:0;background:var(--line);cursor:pointer;flex:none}
+.switch::after{content:"";position:absolute;top:5px;left:5px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.switch[aria-checked=true]{background:var(--ok)}
+.switch[aria-checked=true]::after{left:39px}
+.online b{font:900 22px/1.1 Nunito,sans-serif;display:block}
+.online small{color:var(--muted);font-weight:700}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--muted);margin-right:6px}
+.dot.on{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
+.offer{background:var(--grad);color:#fff;border:0}
+.offer .line{border-color:rgba(255,255,255,.35)}
+.offer h2{color:#fff}
+.offer .big{font:900 clamp(34px,6vw,48px)/1 Nunito,sans-serif;margin:4px 0 10px}
+.offer .btn.light{background:#fff;color:#3b3bd6}
+.offer .btn.out{background:transparent;border:1.5px solid rgba(255,255,255,.7)}
+.timer{height:6px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden;margin:12px 0}
+.timer i{display:block;height:100%;background:#fff;transition:width .4s linear}
+.req{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.req b{font-size:17px}
+.req small{color:var(--muted);font-weight:700;display:block}
+.req .mi{font:900 20px/1 Nunito,sans-serif;color:var(--blue);text-align:right;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;font-weight:900;border-radius:999px;padding:2px 8px;background:color-mix(in srgb,var(--violet) 15%,transparent);color:var(--violet);margin-left:6px;vertical-align:2px}
+.geo{font-size:14px;font-weight:800;margin:0 0 4px;color:var(--ok)}
+.geo.bad{color:#d7263d}
+.geo.wait{color:var(--muted)}
+/* the parts of Leaflet's stylesheet this page needs (external stylesheets are not allowed) */
+.leaflet-container{overflow:hidden;background:var(--block);font:12px/1.4 Nunito,sans-serif;-webkit-tap-highlight-color:transparent;outline:0}
+.leaflet-container img{max-width:none!important;max-height:none!important}
+.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-layer{position:absolute;left:0;top:0}
+.leaflet-tile,.leaflet-marker-icon{user-select:none;-webkit-user-drag:none}
+.leaflet-tile{visibility:hidden}.leaflet-tile-loaded{visibility:inherit}
+.leaflet-zoom-animated{transform-origin:0 0}
+.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-marker-pane{z-index:600}
+.leaflet-overlay-pane svg{pointer-events:none}
+.leaflet-top,.leaflet-bottom{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}
+.leaflet-control{position:relative;z-index:800;pointer-events:auto;float:left;clear:both}
+.leaflet-right .leaflet-control{float:right;margin-right:10px}.leaflet-top .leaflet-control{margin-top:10px}.leaflet-left .leaflet-control{margin-left:10px}
+.leaflet-control-zoom{border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.leaflet-control-zoom a{display:block;width:34px;height:34px;line-height:32px;text-align:center;background:var(--bg);color:var(--ink);text-decoration:none;font:900 20px Nunito,sans-serif}
+.leaflet-control-zoom a+a{border-top:1px solid var(--line)}
+.leaflet-control-attribution{background:color-mix(in srgb,var(--bg) 85%,transparent);color:var(--muted);padding:0 6px;font-size:11px;margin:0!important}
+.leaflet-control-attribution a{color:var(--blue)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
+:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+.banner{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:40;width:min(560px,calc(100% - 32px));display:flex;gap:12px;align-items:center;background:var(--bg);border:2px solid var(--violet);border-radius:16px;padding:12px 12px 12px 14px;box-shadow:0 8px 24px rgba(20,10,60,.18)}
+.banner .bell{width:40px;height:40px;border-radius:50%;background:var(--grad);display:grid;place-items:center;flex:none}
+.banner div{flex:1}
+.banner b{display:block;font-size:16px;line-height:1.25}
+.banner span{display:block;font-size:14px;color:var(--muted);font-weight:700}
+.banner .btn{min-height:40px;padding:8px 14px;font-size:14px}
+.banner .x{float:none;flex:none;width:34px;height:34px;font-size:18px}
+a.chip{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.window{display:flex;justify-content:space-between;gap:12px;font-weight:800;font-size:14px;color:var(--muted);margin-top:14px}
+.window b{color:var(--ink);font-variant-numeric:tabular-nums}
+.wbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.wbar i{display:block;height:100%;background:var(--grad);transition:width .5s linear}
+.ask{background:var(--grad);color:#fff;border:0}
+.ask h2,.ask b{color:#fff}
+.ask small{color:rgba(255,255,255,.85)!important}
+.ask .btn.light{background:#fff;color:#3b3bd6}
+.ask .btn.out{background:transparent;border:1.5px solid rgba(255,255,255,.7)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.appform fieldset{border:0;padding:0;margin:0 0 6px}
+.appform legend{font-weight:900;font-size:17px;padding:0;margin:8px 0 6px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;font-weight:700;margin:10px 0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+.appcard{border:1.5px solid var(--line);border-radius:16px;padding:16px;background:var(--bg);margin-top:12px}
+.status{display:inline-block;font-size:13px;font-weight:900;border-radius:999px;padding:3px 10px}
+.status.pending{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.status.approved{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.status.rejected,.status.revoked{background:color-mix(in srgb,#d7263d 15%,transparent);color:#d7263d}
+details.prof summary{cursor:pointer;font-weight:900;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+details.prof summary::-webkit-details-marker{display:none}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.switch::after{transition:none}}
+</style>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#donate" id="brand" aria-label="Home">
+    <svg width="54" height="46" viewBox="0 0 64 54" aria-hidden="true"><path d="M2 16h14M0 24h12M3 32h11" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><path d="M20 6c0-5 4-7 9-4l30 19c4 3 4 8 0 11L29 51c-5 3-9 1-9-4z" fill="#fff" opacity=".22"/><path d="M24 12c0-4 3-5 6-3l24 15c3 2 3 5 0 7L30 46c-3 2-6 0-6-3z" fill="#fff" opacity=".35"/><path d="M28 38c10 2 20-2 28-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="29" y="17" width="16" height="18" rx="2" fill="#fff"/><ellipse cx="37" cy="17" rx="8" ry="3" fill="#dfe6ff" stroke="#3b4ef0" stroke-width="1.5"/><path d="M37 31c-4-3-5-4.5-5-6.3 0-1.4 1-2.4 2.4-2.4.9 0 1.9.5 2.6 1.4.7-.9 1.7-1.4 2.6-1.4 1.4 0 2.4 1 2.4 2.4 0 1.8-1 3.3-5 6.3z" fill="#6a32f2"/></svg>
+    <div><b id="brand-name">CanDash</b><svg id="brand-car" hidden width="40" height="20" viewBox="0 0 40 20" aria-hidden="true" style="margin-left:8px;vertical-align:-1px"><path d="M3 13.5V11c0-1 .6-1.8 1.6-2l5.4-1.2L14.6 3.4C15.4 2.6 16.4 2.2 17.5 2.2h8.2c1.2 0 2.3.6 3 1.6l3 4.2 3.6.8c1.2.3 2 1.3 2 2.5v2.2c0 .8-.6 1.4-1.4 1.4H4.4C3.6 14.9 3 14.3 3 13.5z" fill="#fff"/><path d="M15.6 7.6 18.2 4.3h4.6v3.3zM24.6 4.3h1.6c.6 0 1.1.3 1.4.8l1.6 2.5h-4.6z" fill="#5a3ff0"/><circle cx="11" cy="15" r="3.6" fill="#1c1450" stroke="#fff" stroke-width="1.6"/><circle cx="30" cy="15" r="3.6" fill="#1c1450" stroke="#fff" stroke-width="1.6"/></svg><small id="brand-tag">Together, We Can.</small></div>
+  </a>
+  <button class="addrpill" id="addr-pill" type="button" aria-label="Edit pickup address">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+    <span id="addr-pill-text">Set pickup address</span>
+  </button>
+</div></header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gr" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#1a6bff"/><stop offset="1" stop-color="#8a2be2"/></linearGradient></defs></svg>
+<div class="demo" id="demo-note" hidden><div class="wrap">Demo version: everything you do here is saved only on this device. Donors and drivers on other phones won't see your orders or applications yet.</div></div>
+<main class="wrap" id="app"></main>
+<footer class="foot" id="foot"></footer>
+<div class="cartbar" id="cartbar"></div>
+<div id="sheet-root"></div>
+<div class="toast" id="toast" hidden></div>
+<div class="banner" id="banner" role="alert" hidden><span class="bell" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg></span><div><b id="bn-t"></b><span id="bn-b"></span></div><button class="btn" id="bn-go" type="button">View</button><button class="x" id="bn-x" type="button" aria-label="Dismiss">×</button></div>
+
+<script>
+{
+/* ================= constants ================= */
+const CATS=[["all","All"],["veg","Vegetables"],["fruit","Fruit"],["protein","Protein"],["meal","Soups & meals"],["beans","Beans"],["dairy","Milk"]];
+const CATALOG=[
+ {id:"blackbeans",name:"Black beans",oz:15,cat:"beans",c:"#3b2b5c"},{id:"chickpeas",name:"Chickpeas",oz:15.5,cat:"beans",c:"#c9a24a"},{id:"kidney",name:"Kidney beans",oz:15.5,cat:"beans",c:"#9b2335"},
+ {id:"corn",name:"Sweet corn",oz:15.25,cat:"veg",c:"#f2b705"},{id:"greenbeans",name:"Green beans",oz:14.5,cat:"veg",c:"#2f9b55"},{id:"tomatoes",name:"Diced tomatoes",oz:14.5,cat:"veg",c:"#e03a2f"},{id:"pumpkin",name:"Pumpkin purée",oz:15,cat:"veg",c:"#ec7a1c"},
+ {id:"soup",name:"Chicken noodle soup",oz:10.75,cat:"meal",c:"#c8102e"},{id:"chili",name:"Chili with beans",oz:15,cat:"meal",c:"#8a3b12"},{id:"ravioli",name:"Beef ravioli",oz:15,cat:"meal",c:"#d4572a"},
+ {id:"tuna",name:"Tuna in water",oz:5,cat:"protein",c:"#1f6fb2"},{id:"chicken",name:"Chunk chicken",oz:12.5,cat:"protein",c:"#5a6b8c"},{id:"salmon",name:"Pink salmon",oz:14.75,cat:"protein",c:"#e8728a"},
+ {id:"peaches",name:"Peaches in juice",oz:15.25,cat:"fruit",c:"#f39a3d"},{id:"pineapple",name:"Pineapple chunks",oz:20,cat:"fruit",c:"#e6c200"},{id:"fruitmix",name:"Mixed fruit",oz:15.25,cat:"fruit",c:"#c2185b"},
+ {id:"evapmilk",name:"Evaporated milk",oz:12,cat:"dairy",c:"#4a63e0"}];
+const UPCS={"041331021987":"blackbeans","024000162889":"corn","051000012616":"soup","048000006014":"tuna","024000163022":"greenbeans","038900040608":"peaches"};
+const DEMO_DRIVERS=[{name:"Maya R.",car:"Blue Honda Fit",plate:"8KDN214"},{name:"Darnell W.",car:"Silver Toyota RAV4",plate:"7TRX902"},{name:"Priya S.",car:"White Ford Transit",plate:"VAN-38"}];
+/* The partner food banks CanDasher drops off at. Sample list: replace with your real partners and hours. */
+const CITY="Evansville, IN";
+/* Evansville ZIP codes CanDash serves */
+const EVV_ZIPS=["47701","47702","47703","47704","47705","47706","47708","47710","47711","47712","47713","47714","47715","47716","47719","47720","47721","47722","47724","47725","47728","47730","47731","47732","47733","47734","47735","47736","47737","47740","47747","47750"];
+const evvZip=z=>EVV_ZIPS.includes(String(z).trim().slice(0,5));
+/* PLACEHOLDER partners until the approved Evansville list is ready: names and addresses are samples, not real partners */
+const PARTNERS=[
+ {id:"s-downtown",name:"Downtown Food Bank (sample)",addr:"500 Main St, Evansville, IN 47708",days:[1,2,3,4,5,6],open:9,close:17},
+ {id:"s-eastside",name:"Eastside Community Pantry (sample)",addr:"1200 N Green River Rd, Evansville, IN 47715",days:[1,2,3,4,5],open:8,close:18},
+ {id:"s-westside",name:"Westside Food Shelf (sample)",addr:"2300 W Franklin St, Evansville, IN 47712",days:[2,4,6],open:10,close:14},
+ {id:"s-north",name:"North Park Family Pantry (sample)",addr:"1300 N First Ave, Evansville, IN 47710",days:[0,1,2,3,4,5,6],open:7,close:20}
+].map(p=>({...p,...posFor(p.addr)}));
+const BANK=PARTNERS[0];
+const LB_PER_MEAL=1.2;      /* Feeding America's meal-equivalent figure */
+const MI_PER_UNIT=0.004;    /* one map block (50 units) = 0.2 mi */
+const MPH=22;               /* average city driving speed for ETAs */
+const SIM_MAX=20000;        /* longest simulated drive, ms, so demos stay short */
+const OFFER_MS=45000;       /* how long the nearest driver has to accept before it moves on */
+const WINDOW_MS=10*60000;   /* how long any driver has to accept before the order expires */
+const REQ_MS=30*60000;      /* how long a donor has to answer a driver's request on an expired order */
+const EXPIRED_DAYS=2;       /* expired orders stay on drivers' Expired page this long, then drop off */
+const STAGES=[["open","Finding the nearest driver"],["accepted","Driver on the way"],["arrived","Driver arrived"],["picked","Cans picked up"],["delivered","Delivered to food bank"]];
+const STAGE_IX={...Object.fromEntries(STAGES.map(([k],i)=>[k,i])),expired:0,requested:0};
+const fmtLeft=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+
+/* ================= state ================= */
+let S={mode:"donate",addr:{street:"1500 Lincoln Ave",apt:"",city:CITY,zip:"47714",notes:"Boxes on the front porch"},when:"asap",later:"",
+ cart:[{id:"blackbeans",qty:4},{id:"corn",qty:3},{id:"soup",qty:6},{id:"tuna",qty:2}],custom:[],agree:false,cat:"all",q:"",myOrder:null,
+ drv:{name:"",car:"",plate:"",street:"",zip:"",online:false},localId:"u"+Math.random().toString(36).slice(2,10),seen:{}};
+try{const sv=JSON.parse(localStorage.getItem("candash2")||"null");if(sv)S={...S,...sv,drv:{...S.drv,...(sv.drv||{}),online:false},seen:{}}}catch(e){}
+S.geoState="";S.addr.city=CITY;const BOOT_T=Date.now();
+const save=()=>{try{const {addr,when,later,cart,custom,myOrder,drv,localId,home,bank}=S;localStorage.setItem("candash2",JSON.stringify({addr,when,later,cart,custom,myOrder,drv,localId,home,bank}))}catch(e){}};
+
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const byId=id=>CATALOG.find(x=>x.id===id)||S.custom.find(x=>x.id===id);
+const can=(c,w=46,h=56)=>`<svg viewBox="0 0 46 56" width="${w}" height="${h}" aria-hidden="true"><rect x="5" y="6" width="36" height="44" rx="3" fill="#c9cddc"/><rect x="5" y="14" width="36" height="28" fill="${esc(c)}"/><rect x="5" y="14" width="10" height="28" fill="#fff" opacity=".18"/><path d="M23 33c-5-3.6-6.4-5.5-6.4-7.6 0-1.8 1.3-3 3-3 1.2 0 2.5.7 3.4 1.8.9-1.1 2.2-1.8 3.4-1.8 1.7 0 3 1.2 3 3 0 2.1-1.4 4-6.4 7.6z" fill="#fff" opacity=".9"/><ellipse cx="23" cy="6" rx="18" ry="4" fill="#e3e6f1" stroke="#a9aec4"/><ellipse cx="23" cy="50" rx="18" ry="4" fill="#b4b9cc"/></svg>`;
+const fullAddr=a=>[a.street,a.apt].filter(Boolean).join(", ")+(a.city?", "+a.city:"")+(a.zip?" "+a.zip:"");
+const areaOf=o=>(String(o.street||"").replace(/^\s*\d+[A-Za-z-]*\s+/,"")||"Nearby")+" area · "+(o.zip||"");
+const addrOk=a=>a.street.trim().length>3&&evvZip(a.zip);
+const clock=t=>t?new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":Math.round(m/60)+" h ago"};
+function hash(str){let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0}
+function rng(seed){let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647}
+/* sample geocoder: an address always lands on the same corner of the sample city map */
+function posFor(str){const r=rng(hash(String(str).toLowerCase().replace(/\s+/g," ").trim()));return{x:50*(2+Math.floor(r()*17)),y:50*(2+Math.floor(r()*10))}}
+const hasLL=p=>!!p&&typeof p.lat==="number"&&typeof p.lng==="number"&&isFinite(p.lat)&&isFinite(p.lng);
+/* real places: straight-line miles × 1.25 for winding streets; sample places: blocks on the sample grid */
+function dist(a,b){if(hasLL(a)&&hasLL(b)){const R=3958.8,t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lng-a.lng)*t;const s=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(s))*1.25}
+ return(Math.abs(a.x-b.x)+Math.abs(a.y-b.y))*MI_PER_UNIT}
+const routeOf=(a,b)=>hasLL(a)&&hasLL(b)?[{lat:a.lat,lng:a.lng},{lat:b.lat,lng:b.lng}]:[{x:a.x,y:a.y},{x:b.x,y:a.y},{x:b.x,y:b.y}];
+const mins=mi=>Math.max(2,Math.round(mi/MPH*60+1));
+const simMs=mi=>Math.min(SIM_MAX,Math.max(6000,mi*6000));
+function along(r,f){f=Math.max(0,Math.min(1,f));const ll=hasLL(r[0]);const P=r.map(p=>ll?{x:p.lng,y:p.lat}:p);const seg=[];let L=0;
+ for(let i=1;i<P.length;i++){const l=Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y);seg.push(l);L+=l}let d=f*L,out=P[0];
+ for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const k=seg[i]?Math.min(1,d/seg[i]):1;out={x:P[i].x+(P[i+1].x-P[i].x)*k,y:P[i].y+(P[i+1].y-P[i].y)*k};break}d-=seg[i]}
+ return ll?{lat:out.y,lng:out.x}:out}
+const PLL={};/* real coordinates of partners, once looked up */
+const partners=()=>PARTNERS.map(p=>PLL[p.id]?{...p,lat:PLL[p.id].lat,lng:PLL[p.id].lng}:p);
+const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];const hr=h=>(h%12||12)+(h<12?" AM":" PM");
+function hoursText(p){const d=p.days;const run=d.every((x,i)=>!i||x===d[i-1]+1);return(d.length===7?"Daily":run?`${DN[d[0]]}–${DN[d[d.length-1]]}`:d.map(x=>DN[x]).join(", "))+" "+hr(p.open)+"–"+hr(p.close)}
+function openNow(p,t=new Date()){const h=t.getHours()+t.getMinutes()/60;return p.days.includes(t.getDay())&&h>=p.open&&h<p.close}
+function rankBanks(from){return partners().map(p=>({p,mi:dist(from,p),open:openNow(p)})).sort((a,b)=>a.mi-b.mi)}
+/* recommend the nearest partner that's open now; if none is open, the nearest one */
+function recommend(from){const r=rankBanks(from);return(r.find(x=>x.open)||r[0]).p}
+const bankSnap=p=>({id:p.id,name:p.name,addr:p.addr,x:p.x,y:p.y,...(hasLL(p)?{lat:p.lat,lng:p.lng}:{})});
+const bankOf=o=>o&&o.bank&&o.bank.name?o.bank:recommend(o&&o.home?o.home:BANK);
+const navTo=p=>`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(hasLL(p)?p.lat+","+p.lng:p.addr||p.name)}`;
+
+/* ================= real geography: OpenStreetMap, when the page is hosted somewhere it may reach it ================= */
+const GEO={ok:false,blocked:false,cache:{},q:Promise.resolve(),last:0};
+try{GEO.cache=JSON.parse(localStorage.getItem("candash2-geo")||"{}")}catch(e){}
+const saveGeo=()=>{try{localStorage.setItem("candash2-geo",JSON.stringify(GEO.cache))}catch(e){}};
+function osm(params){/* one Nominatim request at a time, at most one a second, per its usage policy */
+ const run=async()=>{const wait=Math.max(0,GEO.last+1100-Date.now());if(wait)await new Promise(r=>setTimeout(r,wait));GEO.last=Date.now();
+  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),8000);
+  try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&"+new URLSearchParams(params),{signal:ctl.signal});if(!r.ok)throw new Error("http "+r.status);return await r.json()}finally{clearTimeout(t)}};
+ const p=GEO.q.then(run,run);GEO.q=p.catch(()=>{});return p}
+function geoOk(){if(!GEO.ok){GEO.ok=true;loadLeaflet();setTimeout(locatePartners,0)}}
+async function locatePartners(){for(const p of PARTNERS){if(PLL[p.id])continue;const v=await geocode(p.addr);if(v&&hasLL(v))PLL[p.id]={lat:v.lat,lng:v.lng}}if(mapDraw)mapDraw()}
+async function geocode(q){const k=q.toLowerCase().replace(/\s+/g," ").trim();if(!k)return null;if(GEO.cache[k]){geoOk();return GEO.cache[k]}if(GEO.blocked)return null;
+ try{const j=await osm({q:k,limit:1,countrycodes:"us",viewbox:"-87.72,38.10,-87.40,37.88",bounded:1});geoOk();const h=j[0];const v=h?{lat:+h.lat,lng:+h.lon,label:String(h.display_name)}:{none:true};GEO.cache[k]=v;saveGeo();return v}
+ catch(e){if(!GEO.ok)GEO.blocked=true;return null}}
+async function findBank(h){if(!hasLL(h)||GEO.blocked)return null;const k="bank:"+h.lat.toFixed(2)+","+h.lng.toFixed(2);if(GEO.cache[k])return GEO.cache[k].none?null:GEO.cache[k];
+ const vb=[h.lng-.3,h.lat+.22,h.lng+.3,h.lat-.22].join(",");let best=null;
+ for(const q of ["food bank","food pantry"]){let j;try{j=await osm({q,viewbox:vb,bounded:1,limit:15})}catch(e){return null}
+  for(const r of j){const p={lat:+r.lat,lng:+r.lon};const d=dist(p,h);if(!best||d<best.d)best={d,name:String(r.name||String(r.display_name).split(",")[0]),addr:String(r.display_name),...p}}if(best)break}
+ const v=best?{name:best.name,addr:best.addr,lat:best.lat,lng:best.lng,x:BANK.x,y:BANK.y}:{none:true};GEO.cache[k]=v;saveGeo();return best?v:null}
+let LREADY=false,LLOADING=false;
+function loadLeaflet(){if(LLOADING)return;LLOADING=true;const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js";s.onload=()=>{LREADY=!!window.L;if(mapDraw)mapDraw()};document.head.appendChild(s)}
+function totals(){let n=0,oz=0;for(const l of S.cart){const p=byId(l.id);if(!p)continue;n+=l.qty;oz+=l.qty*(p.oz||15)}const lb=oz/16;return{n,lb,meals:Math.floor(lb/LB_PER_MEAL)}}
+let toastT;function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
+
+/* ================= data layer: shared db + room presence, or this browser only ================= */
+let DB=null,ROOM=null,ME=S.localId,LIVE=false;const ORD={};let PEERS=[];let loadNote="";
+/* driver applications: each applicant writes their own; only the owner and editors read them all and decide */
+let ADMIN=true;const APPS={},APPROVALS={};
+function appsLocalLoad(){try{const j=JSON.parse(localStorage.getItem("candash2-apps")||"{}");Object.assign(APPS,j.apps||{});Object.assign(APPROVALS,j.approvals||{})}catch(e){}}
+function appsLocalSave(){try{localStorage.setItem("candash2-apps",JSON.stringify({apps:APPS,approvals:APPROVALS}))}catch(e){}}
+appsLocalLoad();
+function statusOf(uid){const a=APPS[uid];const d=APPROVALS[uid];if(!a)return d&&d.status==="approved"?"approved":"none";if(!d||d.at<a.submittedAt)return"pending";return d.status}
+const drvStatus=()=>statusOf(ME);
+async function submitApp(a){if(LIVE)await DB.collection("applications").doc(ME).set(a);else{APPS[ME]=a;appsLocalSave();onData()}}
+async function decide(uid,status,reason){const d={uid,status,reason:reason||"",at:Date.now(),by:ME};if(LIVE)await DB.collection("approvals").doc(uid).set(d);else{APPROVALS[uid]=d;appsLocalSave();onData()}}
+/* an order's stored status can lag the clock: an open order past its window, or a request the donor never answered, reads as expired */
+function eff(o,st){const now=Date.now();if(st==="open"&&o.expiresAt&&now>o.expiresAt)return"expired";if(st==="requested"&&(!o.request||now>o.request.at+REQ_MS))return"expired";return st}
+const rawOf=o=>{const c={...o,status:o._raw??o.status};delete c._raw;return c};
+function normAll(){let ch=false;for(const o of Object.values(ORD)){if(o._raw===undefined)o._raw=o.status;const e=eff(o,o._raw);if(e!==o.status){o.status=e;ch=true}}return ch}
+function localLoad(){try{const o=JSON.parse(localStorage.getItem("candash2-orders")||"{}");for(const k in ORD)delete ORD[k];Object.assign(ORD,o);normAll()}catch(e){}}
+function localSave(){try{const out={};for(const k in ORD)out[k]=rawOf(ORD[k]);localStorage.setItem("candash2-orders",JSON.stringify(out))}catch(e){}}
+localLoad();
+window.addEventListener("storage",e=>{if(!LIVE&&e.key==="candash2-orders"){localLoad();onData()}if(!LIVE&&e.key==="candash2-apps"){for(const k in APPS)delete APPS[k];for(const k in APPROVALS)delete APPROVALS[k];appsLocalLoad();onData()}});
+async function putOrder(o){if(LIVE){await DB.collection("orders").doc(o.id).set(o)}else{ORD[o.id]={...o};normAll();localSave();onData()}}
+async function patch(id,data){if(LIVE){await DB.collection("orders").doc(id).update(data)}else{const o=ORD[id];if(!o)return;const b=rawOf(o);ORD[id]={...b,...data,stamps:{...b.stamps,...(data.stamps||{})}};normAll();localSave();onData()}}
+async function claim(id,data,want="open"){/* the first driver to claim an order in the wanted state wins */
+ if(!LIVE){if(ORD[id]?.status!==want)return false;await patch(id,data);return true}
+ const ref=DB.collection("orders").doc(id);const l=await ref.acquire({holder:ME,ttlMs:5000});if(!l.acquired)return false;
+ const cur=await ref.get();if(!cur.exists)return false;const v=cur.data();if(eff(v,v.status)!==want)return false;await ref.update(data);return true}
+const settled=new Set();
+function settleAll(){/* write the expiry once it has happened, so pages that are closed see it too */
+ for(const o of Object.values(ORD)){if(o.status!=="expired"||!["open","requested"].includes(o._raw))continue;const k=o.id+o._raw;if(settled.has(k))continue;settled.add(k);
+  patch(o.id,{status:"expired",request:null,stamps:{expired:o._raw==="open"&&o.expiresAt?o.expiresAt:Date.now()}}).catch(()=>{})}}
+const writeFail=e=>toast(e&&e.code==="unavailable"?"Couldn't reach CanDash. Check your connection.":"That didn't save. You may only have view access to this app.");
+function onlineDrivers(){const m=new Map();
+ for(const p of PEERS){const d=p.presence&&p.presence.drv;if(d&&typeof d==="object"&&typeof d.x==="number"&&typeof d.y==="number"&&d.uid){const v={uid:String(d.uid),name:String(d.name||"Driver"),car:String(d.car||""),plate:String(d.plate||""),x:d.x,y:d.y,busy:d.busy?String(d.busy):null};if(hasLL(d)){v.lat=d.lat;v.lng=d.lng}m.set(v.uid,v)}}
+ if(S.drv.online&&drvReady())m.set(ME,myDrv());return[...m.values()]}
+const drvKey=()=>`${S.drv.street.trim()}, ${CITY} ${S.drv.zip.trim()}`;
+const gpsFresh=()=>S.drv.useGps&&hasLL(S.drv.gps)&&Date.now()-S.drv.gps.t<10*60000;
+function myDrv(){const p=posFor(S.drv.street+" "+S.drv.zip);const job=myJob();const ll=gpsFresh()?S.drv.gps:S.drv.ll&&S.drv.ll.key===drvKey()&&hasLL(S.drv.ll)?S.drv.ll:null;
+ const v={uid:ME,name:S.drv.name,car:S.drv.car,plate:S.drv.plate,x:p.x,y:p.y,busy:job?job.id:myPending()?myPending().id:null};if(ll){v.lat=ll.lat;v.lng=ll.lng}return v}
+const drvReady=()=>drvStatus()==="approved"&&S.drv.name.trim()&&S.drv.car.trim()&&((S.drv.street.trim().length>3&&evvZip(S.drv.zip))||gpsFresh());
+function nearestFor(o,list=onlineDrivers()){return list.filter(d=>!d.busy&&!(o.declined||[]).includes(d.uid)).sort((a,b)=>dist(a,o.home)-dist(b,o.home))[0]||null}
+function myJob(){return Object.values(ORD).find(o=>o.driver&&o.driver.uid===ME&&!o.driver.demo&&["accepted","arrived","picked"].includes(o.status))||null}
+function myPending(){return Object.values(ORD).find(o=>o.status==="requested"&&o.request&&o.request.uid===ME)||null}
+function presenceSync(){if(ROOM)ROOM.presence({drv:S.drv.online&&drvReady()?myDrv():null}).catch(()=>{})}
+
+async function boot(){if(!window.claude||!window.claude.use){$("#demo-note").hidden=false;render();return}
+ const [db,user,room]=await Promise.all(["db","user","room"].map(n=>window.claude.use(n).catch(()=>null)));
+ if(db&&user){const id=await user.id().catch(()=>null);if(id){DB=db;ME=id;LIVE=true;for(const k in ORD)delete ORD[k];for(const k in APPS)delete APPS[k];for(const k in APPROVALS)delete APPROVALS[k];
+  ADMIN=!!(await user.canEdit().catch(()=>false));
+  DB.collection("approvals").onSnapshot(snap=>{for(const k in APPROVALS)delete APPROVALS[k];snap.docs.forEach(d=>{const v=d.data();if(v)APPROVALS[d.id]={...v}});onData()},()=>{});
+  DB.collection("applications").onSnapshot(snap=>{for(const k in APPS)delete APPS[k];snap.docs.forEach(d=>{const v=d.data();if(v)APPS[d.id]={...v}});onData()},()=>{});
+  loadNote="Loading orders…";const t=setTimeout(()=>{loadNote="Can't reach CanDash orders yet. Showing what's saved.";onData()},10000);
+  DB.collection("orders").orderBy("created","desc").limit(150).onSnapshot(snap=>{if(!snap.metadata.fromCache){clearTimeout(t);loadNote=""}for(const k in ORD)delete ORD[k];snap.docs.forEach(d=>{const v=d.data();if(v&&v.home)ORD[d.id]={...v}});normAll();onData()},e=>{clearTimeout(t);loadNote="Orders are unavailable right now.";onData()})}}
+ if(room){ROOM=room;room.onPeers(()=>{PEERS=room.peers();onData()});PEERS=room.peers();presenceSync()}
+ render()}
+
+/* ================= notifications: banner + chime, and a system notification where the browser allows ================= */
+let AC=null;document.addEventListener("pointerdown",()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}},{capture:true});
+function chime(){if(!AC)return;try{const t=AC.currentTime;[880,1320].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.value=f;const s0=t+i*.18;g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(.22,s0+.02);g.gain.exponentialRampToValueAtTime(.001,s0+.38);o.connect(g);g.connect(AC.destination);o.start(s0);o.stop(s0+.4)})}catch(e){}}
+function askNotify(){try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{})}catch(e){}}
+const appTitle=()=>S.mode==="drive"?"CanDasher":"CanDash";document.addEventListener("visibilitychange",()=>{if(!document.hidden)document.title=appTitle()});
+let bnT=null,bnGo=null;
+function notify(title,body,action,go){$("#bn-t").textContent=title;$("#bn-b").textContent=body;const b=$("#bn-go");b.textContent=action||"View";bnGo=go||null;$("#banner").hidden=false;
+ clearTimeout(bnT);bnT=setTimeout(()=>$("#banner").hidden=true,20000);chime();try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
+ if(document.hidden){document.title="(1) "+title+" · "+appTitle();try{if("Notification" in window&&Notification.permission==="granted")new Notification(title,{body})}catch(e){}}}
+$("#bn-x").onclick=()=>{$("#banner").hidden=true};$("#bn-go").onclick=()=>{$("#banner").hidden=true;if(bnGo)bnGo()};
+const prevSt={};const seenOpen=new Set();let alertsReady=false;
+function scanAlerts(){
+ /* donor and driver alerts come from status changes since the last look */
+ for(const o of Object.values(ORD)){const was=prevSt[o.id],now=o.status;prevSt[o.id]=now;if(!alertsReady||was===undefined||was===now)continue;
+  const n=`${o.n} can${o.n===1?"":"s"}`;
+  if(o.donor===ME&&S.mode==="donate"){const goMine=()=>{S.myOrder=o.id;save();location.hash="#donate";render()};
+   if(now==="expired"&&was==="open")notify("No drivers available",`No driver could take your pickup of ${n} within 10 minutes. You can try again, and we'll tell you if a driver frees up.`,"See options",goMine);
+   else if(now==="requested"&&o.request)notify("A driver is available",`${o.request.name} can pick up your ${n} now. Do you still want to donate them?`,"Respond",goMine);
+   else if(now==="accepted"&&o.driver&&!o.driver.demo)notify("Driver on the way",`${o.driver.name} is heading to you in a ${o.driver.car}.`,"Track",goMine);
+   else if(now==="arrived")notify("Your driver is outside",o.driver?`${o.driver.name} has arrived for your ${n}.`:"Your driver has arrived.","Track",goMine);
+   else if(now==="delivered")notify("Delivered. Thank you!",`Your ${n} reached ${bankOf(o).name}.`,"See it",goMine)}
+  if(S.mode==="drive"&&o.request&&o.request.uid===ME&&was==="requested"){const toDrive=()=>{location.hash="#dasher"};
+   if(now==="accepted"&&o.driver&&o.driver.uid===ME)notify("The donor said yes",`Head to ${o.addr} for ${n}.`,"Start",toDrive);
+   else if(now==="cancelled")notify("The donor no longer needs a pickup",`${areaOf(o)} was cancelled.`,"OK",null)}
+  if(S.mode==="drive"&&o.driver&&o.driver.uid===ME&&now==="cancelled"&&["accepted","arrived"].includes(was))notify("Pickup cancelled","The donor cancelled this pickup. You're free for the next one.","OK",()=>{location.hash="#dasher"})}
+ /* drivers hear about every new request while they're online */
+ const on=S.mode==="drive"&&S.drv.online&&drvReady();const fresh=Object.values(ORD).filter(o=>o.status==="open"&&!seenOpen.has(o.id));
+ if(on&&alertsReady){fresh.forEach(o=>seenOpen.add(o.id));const mine=fresh;const me=myDrv();
+  if(mine.length===1){const o=mine[0];notify("New pickup request",`${o.n} cans · ${dist(me,o.home).toFixed(1)} mi away · ${areaOf(o)}`,"View",()=>{location.hash="#dasher"})}
+  else if(mine.length>1)notify(`${mine.length} new pickup requests`,`Closest is ${Math.min(...mine.map(o=>dist(me,o.home))).toFixed(1)} mi away.`,"View",()=>{location.hash="#dasher"})}
+ appAlerts();alertsReady=true}
+const prevApp={};let appsSeeded=false;
+function appAlerts(){const ready=alertsReady&&appsSeeded;
+ for(const uid of new Set([...Object.keys(APPS),...Object.keys(APPROVALS)])){const st=statusOf(uid);const was=prevApp[uid];prevApp[uid]=st;if(!ready||was===st||S.mode!=="drive")continue;if(was===undefined&&!(ADMIN&&st==="pending"&&APPS[uid]&&APPS[uid].submittedAt>BOOT_T))continue;
+  if(uid===ME){if(st==="approved")notify("You're approved to drive","Welcome to CanDasher. Add your starting address and go online to get pickups.","Start",()=>{location.hash="#dasher"});
+   else if(st==="rejected")notify("Application not approved",APPROVALS[uid]?.reason||"See your application for details.","View",()=>{location.hash="#dasher"});
+   else if(st==="revoked")notify("Driver access paused",APPROVALS[uid]?.reason||"See your application for details.","View",()=>{location.hash="#dasher"})}
+  else if(ADMIN&&st==="pending"&&APPS[uid])notify("New driver application",`${APPS[uid].name} applied to drive with CanDasher.`,"Review",()=>{location.hash="#dasher-admin"})}
+ appsSeeded=true}
+setInterval(()=>{if(normAll()){settleAll();onData()}scanAlerts()},1000);
+
+/* ================= map ================= */
+const BG=(()=>{let g="";const r=rng(42);for(let x=0;x<=1000;x+=50)for(let y=0;y<=650;y+=50){if(r()<.55)g+=`<rect x="${x+7}" y="${y+7}" width="36" height="36" rx="4" fill="var(--panel)"/>`;if(r()<.07)g+=`<circle cx="${x+25}" cy="${y+25}" r="13" fill="color-mix(in srgb,var(--ok) 22%,transparent)"/>`}
+ for(let x=0;x<=1000;x+=50)g+=`<line x1="${x}" y1="-300" x2="${x}" y2="950" stroke="var(--road)" stroke-width="${x%200?6:11}"/>`;for(let y=0;y<=650;y+=50)g+=`<line x1="-300" y1="${y}" x2="1300" y2="${y}" stroke="var(--road)" stroke-width="${y%200?6:11}"/>`;return g})();
+
+const MK={
+ home:(m)=>`<g transform="translate(${m.x},${m.y})"><circle r="30" fill="color-mix(in srgb,var(--violet) 16%,transparent)"/><path d="M0 0C-12-12-16-18-16-24a16 16 0 0 1 32 0c0 6-4 12-16 24z" fill="url(#gr)" stroke="#fff" stroke-width="2.5"/><path d="M0-17c-4-3-5-4.3-5-5.8 0-1.3 1-2.2 2.2-2.2.9 0 1.9.5 2.8 1.4.9-.9 1.9-1.4 2.8-1.4 1.2 0 2.2.9 2.2 2.2 0 1.5-1 2.8-5 5.8z" fill="#fff"/></g>`,
+ pin:(m)=>`<g transform="translate(${m.x},${m.y})"><path d="M0 0C-9-9-12-13-12-18a12 12 0 0 1 24 0c0 5-3 9-12 18z" fill="var(--bg)" stroke="var(--violet)" stroke-width="3"/><text y="-14" text-anchor="middle" font-size="11" font-weight="900" fill="var(--violet)">${esc(m.label||"")}</text></g>`,
+ car:(m)=>`<g transform="translate(${m.x},${m.y})"><circle r="${m.hot?17:12}" fill="${m.hot?"url(#gr)":"var(--bg)"}" stroke="${m.hot?"#fff":"var(--blue)"}" stroke-width="3"/><path d="M-6 2h12l-1.5-5h-9z M-5 2v3 M5 2v3" stroke="${m.hot?"#fff":"var(--blue)"}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`,
+ bank:(m)=>`<g transform="translate(${m.x},${m.y})"><rect x="-16" y="-14" width="32" height="24" rx="3" fill="var(--ok)" stroke="#fff" stroke-width="2.5"/><path d="M-20-12 0-26 20-12z" fill="var(--ok)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 4c-4-3-5-4.3-5-5.8 0-1.3 1-2.2 2.2-2.2.9 0 1.9.5 2.8 1.4.9-.9 1.9-1.4 2.8-1.4 1.2 0 2.2.9 2.2 2.2 0 1.5-1 2.8-5 5.8z" fill="#fff"/></g>`};
+/* one map element lives across renders so the real map keeps its tiles and position */
+const MAPEL=document.createElement("div");MAPEL.className="map";MAPEL.id="map";
+MAPEL.innerHTML=`<svg role="img" aria-label="Map"></svg><div class="lmap" hidden></div><div class="tag" id="maptag"></div>`;
+let mapScene=()=>({fit:[BANK],markers:[]}),mapDraw=null,LMAP=null,LLAYER=null,LKEY="",LSIG="",LSIZE="";
+function drawSvg(sc){const svg=MAPEL.querySelector("svg");const W=MAPEL.clientWidth||300,H=MAPEL.clientHeight||300;const xy=p=>p&&typeof p.x==="number"&&typeof p.y==="number";
+ const pts=sc.fit.filter(xy).length?sc.fit.filter(xy):[BANK];let x0=Math.min(...pts.map(p=>p.x))-90,x1=Math.max(...pts.map(p=>p.x))+90,y0=Math.min(...pts.map(p=>p.y))-90,y1=Math.max(...pts.map(p=>p.y))+70;
+ let w=Math.max(x1-x0,420),h=Math.max(y1-y0,280);const cx=(x0+x1)/2,cy=(y0+y1)/2;if(w/h<W/H)w=h*W/H;else h=w*H/W;
+ svg.setAttribute("viewBox",`${cx-w/2} ${cy-h/2} ${w} ${h}`);
+ const route=r=>r&&r.every(xy)?`<polyline points="${r.map(p=>p.x+","+p.y).join(" ")}" fill="none" stroke="url(#gr)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 10"/>`:"";
+ svg.innerHTML=BG+(sc.routes||[]).map(route).join("")+sc.markers.filter(xy).map(m=>MK[m.t](m)).join("")}
+function drawReal(sc){const el=MAPEL.querySelector(".lmap");
+ if(!LMAP){LMAP=L.map(el,{zoomControl:true,attributionControl:true,scrollWheelZoom:false});
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(LMAP);
+  LMAP.attributionControl.setPrefix(false);LLAYER=L.layerGroup().addTo(LMAP)}
+ const size=el.clientWidth+"x"+el.clientHeight;if(size!==LSIZE){LSIZE=size;LMAP.invalidateSize(false);LKEY=""}
+ const ms=sc.markers.filter(hasLL),rs=(sc.routes||[]).filter(r=>r&&r.every(hasLL));const f5=n=>n.toFixed(5);
+ const sig=JSON.stringify([ms.map(m=>[m.t,!!m.hot,m.label||"",f5(m.lat),f5(m.lng)]),rs.map(r=>r.map(p=>[f5(p.lat),f5(p.lng)]))]);
+ if(sig!==LSIG){LSIG=sig;LLAYER.clearLayers();
+  rs.forEach(r=>L.polyline(r.map(p=>[p.lat,p.lng]),{color:"#5b4af5",weight:5,opacity:.9,dashArray:"2 10",lineCap:"round",interactive:false}).addTo(LLAYER));
+  ms.forEach(m=>L.marker([m.lat,m.lng],{interactive:false,keyboard:false,icon:L.divIcon({className:"",iconSize:[80,80],iconAnchor:[40,40],html:`<svg width="80" height="80" viewBox="-40 -40 80 80" style="overflow:visible">${MK[m.t]({...m,x:0,y:0})}</svg>`})}).addTo(LLAYER))}
+ const fit=sc.fit.filter(hasLL);const key=fit.map(p=>p.lat.toFixed(2)+","+p.lng.toFixed(2)).join("|");
+ if(key!==LKEY&&fit.length){LKEY=key;if(fit.length===1)LMAP.setView([fit[0].lat,fit[0].lng],15,{animate:false});else LMAP.fitBounds(L.latLngBounds(fit.map(p=>[p.lat,p.lng])),{padding:[60,60],maxZoom:16,animate:false})}}
+function drawMap(){if(!MAPEL.isConnected)return;const sc=mapScene();const real=LREADY&&GEO.ok&&sc.fit.length>0&&sc.fit.every(hasLL);
+ MAPEL.querySelector("svg").toggleAttribute("hidden",real);MAPEL.querySelector(".lmap").hidden=!real;MAPEL.classList.toggle("real",real);
+ try{if(real)drawReal(sc);else drawSvg(sc)}catch(e){drawSvg(sc)}}
+const mapRO=new ResizeObserver(()=>drawMap());mapRO.observe(MAPEL);
+function mountMap(scene,opt={}){mapScene=scene;const slot=$("#map-slot");if(slot)slot.replaceWith(MAPEL);MAPEL.classList.toggle("tall",!!opt.tall);if(opt.label)MAPEL.querySelector("svg").setAttribute("aria-label",opt.label);mapDraw=drawMap;drawMap();return drawMap}
+
+/* ================= routing ================= */
+const subOf=h=>({"dasher-expired":"expired","dasher-apply":"apply","dasher-admin":"admin"})[h]||"";
+function route(){const h=(location.hash||"").slice(1);S.mode=h.startsWith("dasher")?"drive":"donate";S.sub=subOf(h);render()}
+window.addEventListener("hashchange",route);
+let tickFn=null;setInterval(()=>{if(tickFn)tickFn()},500);
+function render(){const fe=document.activeElement,fid=fe&&fe.id,sel=fe&&"selectionStart" in fe?[fe.selectionStart,fe.selectionEnd]:null;
+ tickFn=null;const dasher=S.mode==="drive";$("#brand-name").textContent=dasher?"CanDasher":"CanDash";$("#brand-car").toggleAttribute("hidden",!dasher);
+ $("#brand").setAttribute("href",dasher?"#dasher":"#donate");$("#brand").setAttribute("aria-label",dasher?"CanDasher home":"CanDash home");if(!document.hidden)document.title=appTitle();
+ $("#foot").innerHTML=dasher?`Donating instead? <a href="#donate">Open CanDash</a>, the app for donors.`:`Have a car and an hour? <a href="#dasher">Drive with CanDasher</a>.`;
+ $("#addr-pill").hidden=S.mode!=="donate";$("#addr-pill-text").textContent=addrOk(S.addr)?fullAddr(S.addr):"Set pickup address";
+ if(S.mode==="drive"){const st=drvStatus();if(S.sub==="admin"&&ADMIN)renderAdmin();else if(st!=="approved"||S.sub==="apply")renderApply(st);else if(S.sub==="expired")renderExpired();else renderDrive()}else{const o=S.myOrder&&ORD[S.myOrder];if(o&&!o.closed)renderTrack(o);else renderDonate()}
+ const f=fid&&document.getElementById(fid);if(f&&f!==document.activeElement){try{f.focus({preventScroll:true});if(sel&&f.setSelectionRange)f.setSelectionRange(sel[0],sel[1])}catch(e){}}}
+/* live data arrived: re-render, unless the donor is mid-typing on the form (then only refresh the map) */
+function onData(){scanAlerts();settleAll();if(S.mode==="donate"&&!(S.myOrder&&ORD[S.myOrder]&&!ORD[S.myOrder].closed)&&$("#map")){refreshDonateMap();return}render()}
+
+/* ================= DONATE: order form ================= */
+function setQty(id,d){const l=S.cart.find(x=>x.id===id);if(l){l.qty=Math.max(0,l.qty+d);if(!l.qty)S.cart=S.cart.filter(x=>x!==l)}else if(d>0)S.cart.push({id,qty:d});save();render()}
+function addItem(p,qty=1){let ex=CATALOG.find(x=>x.name.toLowerCase()===p.name.toLowerCase())||S.custom.find(x=>x.name.toLowerCase()===p.name.toLowerCase());if(!ex){ex={id:"c"+Date.now().toString(36),name:p.name,oz:p.oz||15,cat:p.cat||"all",c:p.c||"#6a32f2",size:p.size||""};S.custom.push(ex)}setQty(ex.id,qty);toast(`Added ${qty} × ${ex.name}`)}
+const geoKey=()=>`${S.addr.street.trim()}, ${S.addr.city.trim()} ${S.addr.zip.trim()}`;
+const homeLL=()=>S.home&&S.home.key===geoKey()&&hasLL(S.home)?S.home:null;
+function homePos(){const p=posFor(fullAddr(S.addr));const h=homeLL();return h?{x:p.x,y:p.y,lat:h.lat,lng:h.lng}:p}
+const curBank=()=>recommend(homePos());
+function geoLine(){if(!GEO.ok&&S.geoState!=="looking")return["",""];const h=homeLL();
+ if(S.geoState==="looking")return["wait","Finding your address on the map…"];
+ if(h)return["",`On the map: ${h.label.split(",").slice(0,4).join(",")}`];
+ if(S.geoState==="none")return["bad","We couldn't find that address on the map. Check the street, city and ZIP."];return["",""]}
+async function locateDonor(){if(!addrOk(S.addr))return;const k=geoKey();if(homeLL()||GEO.blocked)return;S.geoState="looking";paintGeo();
+ const v=await geocode(k);if(geoKey()!==k)return;
+ if(v&&hasLL(v)){S.home={key:k,lat:v.lat,lng:v.lng,label:v.label};S.geoState="found";save();paintGeo();refreshIfDonate();
+}
+ else{S.geoState=v?"none":"";paintGeo();refreshIfDonate()}}
+function paintGeo(){const el=$("#geo");if(el){const [c,t]=geoLine();el.className="geo "+c;el.textContent=t;el.hidden=!t}
+ const b=$("#place");if(b&&(S.geoState==="looking"||S.geoState==="none"))b.disabled=true}
+function refreshIfDonate(){if(S.mode==="donate"&&$("#a-street"))render()}
+function refreshDonateMap(){const ok=addrOk(S.addr);const home=homePos();const bank=curBank();const ds=onlineDrivers().filter(d=>!d.busy);const near=ds.slice().sort((a,b)=>dist(a,home)-dist(b,home))[0];
+ const tag=MAPEL.querySelector(".tag");if(tag)tag.textContent=!ok?"Add an address to see drivers":ds.length?`${ds.length} driver${ds.length>1?"s":""} online · closest ${dist(near,home).toFixed(1)} mi`:"No drivers online right now. Requests wait for the next one.";
+ const h=$("#hist");if(h)h.innerHTML=histHTML();
+ paintGeo();
+ mountMap(()=>({fit:ok?[home,...(near?[near]:[]),...(bank!==BANK?[bank]:[])]:[BANK],markers:[{t:"bank",...bank},...ds.map(d=>({...d,t:"car"})),...(ok?[{t:"home",...home}]:[])]}),{label:"Map of drivers near your address"})}
+function histHTML(){const mine=Object.values(ORD).filter(o=>o.donor===ME&&o.status==="delivered").sort((a,b)=>b.created-a.created).slice(0,5);
+ return mine.length?`<h2>Past donations</h2>${mine.map(o=>`<div class="line"><span>${new Date(o.created).toLocaleDateString([],{month:"short",day:"numeric"})} · ${esc(o.driver?.name)}</span><span class="nw">${o.n} cans · ${o.lb.toFixed(1)} lb</span></div>`).join("")}`:""}
+function renderDonate(){const t=totals();const app=$("#app");$("#cartbar").hidden=false;
+ const list=CATALOG.concat(S.custom).filter(p=>(S.cat==="all"||p.cat===S.cat)&&p.name.toLowerCase().includes(S.q.toLowerCase()));const ok=addrOk(S.addr);
+ app.innerHTML=`<section>
+  <h1>Donate cans from your doorstep</h1>
+  <p class="lead">Tell us where you are, add what you're giving, and the nearest CanDash driver picks it up for an Evansville food bank. Serving Evansville, Indiana.</p>
+  <div class="card"><h2><span class="num">1</span>Pickup address</h2>
+   <div class="grid2"><label class="f">Street address<input id="a-street" autocomplete="street-address" value="${esc(S.addr.street)}" placeholder="123 Main St"></label><label class="f">Apt, suite<input id="a-apt" value="${esc(S.addr.apt)}" placeholder="Optional"></label></div>
+   <div class="grid3"><label class="f">City<input id="a-city" value="${CITY}" readonly aria-readonly="true" tabindex="-1" style="background:var(--panel)"></label><label class="f">ZIP code<input id="a-zip" inputmode="numeric" autocomplete="postal-code" value="${esc(S.addr.zip)}"></label><label class="f">When<select id="a-when"><option value="asap"${S.when==="asap"?" selected":""}>As soon as possible</option><option value="later"${S.when==="later"?" selected":""}>Schedule for later</option></select></label></div>
+   ${S.when==="later"?`<label class="f">Pickup time<input type="datetime-local" id="a-later" value="${esc(S.later)}"></label>`:""}
+   <label class="f">Instructions for your driver<textarea id="a-notes" placeholder="e.g. Bag is behind the gate, ring the bell">${esc(S.addr.notes)}</textarea></label>
+   ${ok?"":`<p class="err">${S.addr.zip.trim().length>=5&&!evvZip(S.addr.zip)?"CanDash only picks up in Evansville, Indiana. Enter an Evansville ZIP code (477xx).":"Enter your street address and Evansville ZIP code so we can find drivers near you."}</p>`}<p class="geo" id="geo" hidden></p>
+  </div>
+  <div class="card"><h2><span class="num">2</span>Fill your donation cart</h2>
+   <div class="toolbar"><input class="search" id="q" type="search" placeholder="Search canned goods" value="${esc(S.q)}" aria-label="Search canned goods"><button class="btn" id="scan-btn" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan an item</button></div>
+   <div class="chips" role="group" aria-label="Category">${CATS.map(([k,v])=>`<button class="chip" data-cat="${k}" aria-pressed="${S.cat===k}">${v}</button>`).join("")}</div>
+   <div class="catalog">${list.map(p=>{const q=(S.cart.find(l=>l.id===p.id)||{}).qty||0;return`<div class="item${q?" in":""}">${can(p.c)}<b>${esc(p.name)}</b><small>${esc(p.size||p.oz+" oz")}</small><div class="qty">${q?`<button data-d="-1" data-id="${esc(p.id)}" aria-label="Remove one ${esc(p.name)}">−</button><output>${q}</output>`:""}<button class="add" data-d="1" data-id="${esc(p.id)}" aria-label="Add one ${esc(p.name)}">+</button></div></div>`}).join("")||`<p class="empty">Nothing matches "${esc(S.q)}". Add it below as your own item.</p>`}</div>
+   <form class="custom" id="custom"><label class="f">Something else?<input id="c-name" placeholder="e.g. Canned yams" maxlength="60"></label><label class="f sm">Qty<input id="c-qty" type="number" min="1" max="200" value="1"></label><button class="btn ghost" type="submit">Add item</button></form>
+  </div>
+  <div class="card"><h2><span class="num">3</span>Place your pickup</h2>
+   <label class="check"><input type="checkbox" id="agree"${S.agree?" checked":""}> Everything is unopened, undamaged (no deep dents, bulges or rust) and before its expiration date.</label>
+   <button class="btn block" id="place" type="button"${ok&&t.n&&S.agree?"":" disabled"}>Request a driver · ${t.n} item${t.n===1?"":"s"}</button>
+   <p class="note">${!ok?"Add your address to continue.":!t.n?"Add at least one item to continue.":!S.agree?"Confirm the items are safe to donate to continue.":"Free pickup. Your driver takes your cans to the nearest partner food bank, likely "+curBank().name+"."}</p>
+  </div>
+  <div class="card" id="hist"></div>
+ </section>
+ <aside><div id="map-slot"></div>
+  <div class="card summary"><h2>Your donation</h2>${S.cart.length?S.cart.map(l=>{const p=byId(l.id);return p?`<div class="line"><span>${esc(p.name)}</span><span class="nw">× ${l.qty}</span></div>`:""}).join(""):`<p class="empty">Your cart is empty.</p>`}
+   <div class="stats"><div class="stat"><b>${t.n}</b><small>cans</small></div><div class="stat"><b>${t.lb.toFixed(1)}</b><small>pounds</small></div><div class="stat"><b>${t.meals}</b><small>meals</small></div></div>
+   <p class="note">Meals estimated at 1.2 lb of food per meal. ${GEO.ok?"Map data © OpenStreetMap contributors":"The map and food bank are sample data"}${LIVE?"":"; orders are saved in this browser only"}.</p></div></aside>`;
+ $("#cartbar").innerHTML=`<div>${t.n} item${t.n===1?"":"s"}<small>${t.lb.toFixed(1)} lb · about ${t.meals} meals</small></div><button class="btn" id="bar-go" type="button">Review</button>`;
+ refreshDonateMap();const h=$("#hist");h.hidden=!h.innerHTML;
+ const a=S.addr;
+ [["a-street","street"],["a-apt","apt"],["a-zip","zip"],["a-notes","notes"]].forEach(([id,k])=>{const el=$("#"+id);el.addEventListener("input",()=>{a[k]=el.value;save();$("#addr-pill-text").textContent=addrOk(a)?fullAddr(a):"Set pickup address"});el.addEventListener("change",()=>setTimeout(()=>{render();if(k!=="notes"&&k!=="apt")locateDonor()},0))});
+ $("#a-when").onchange=e=>{S.when=e.target.value;save();render()};const lt=$("#a-later");if(lt)lt.onchange=e=>{S.later=e.target.value;save()};
+ const q=$("#q");q.oninput=()=>{S.q=q.value;render()};
+ document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;render()});
+ document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>setQty(b.dataset.id,+b.dataset.d));
+ $("#custom").onsubmit=e=>{e.preventDefault();const n=$("#c-name").value.trim();const k=Math.max(1,Math.min(200,+$("#c-qty").value||1));if(n)addItem({name:n},k)};
+ $("#agree").onchange=e=>{S.agree=e.target.checked;render()};
+ $("#place").onclick=placeOrder;$("#scan-btn").onclick=openScan;$("#bar-go").onclick=()=>$("#place").scrollIntoView({behavior:"smooth",block:"center"})}
+
+async function placeOrder(){const t=totals();const btn=$("#place");askNotify();
+ if(GEO.ok&&!homeLL()){await locateDonor();if(!homeLL()){toast("We couldn't find that address on the map.");return}}
+ btn.disabled=true;btn.textContent="Sending…";const bank=curBank();
+ const now=Date.now();const id="CD-"+(hash(now+ME)%90000+10000);
+ const o={id,donor:ME,created:now,status:"open",street:S.addr.street.trim(),apt:S.addr.apt.trim(),city:S.addr.city.trim(),zip:S.addr.zip.trim(),addr:fullAddr(S.addr),notes:S.addr.notes.trim(),when:S.when==="later"&&S.later?S.later:"",
+  home:homePos(),bank:null,items:S.cart.map(l=>{const p=byId(l.id);return p?{name:p.name,qty:l.qty,oz:p.oz||15}:null}).filter(Boolean),n:t.n,lb:+t.lb.toFixed(2),meals:t.meals,stamps:{open:now},expiresAt:now+WINDOW_MS,declined:[],driver:null,request:null};
+ try{await putOrder(o);S.myOrder=id;save();window.scrollTo(0,0);render()}catch(e){writeFail(e);render()}}
+
+/* ================= DONATE: tracking ================= */
+function legOf(o){/* where the car is right now on this order's route */
+ const d=o.driver;if(!d)return null;const home=o.home,bank=bankOf(o),now=Date.now();
+ /* a driver sharing GPS is shown where they really are; otherwise the drive is simulated */
+ const g=d.uid===ME&&gpsFresh()?S.drv.gps:d.gps&&hasLL(d.gps)&&now-d.gps.t<120000?d.gps:null;
+ if(o.status==="accepted"){if(g&&hasLL(home)){const p={lat:g.lat,lng:g.lng};return{r:[p,home],pos:p,f:0,mi:dist(p,home),live:true}}
+  const r=routeOf(d,home);const f=Math.min(1,(now-(o.departAt||0))/(o.simMs||1));return{r,pos:along(r,f),f,mi:dist(d,home)*(1-f)}}
+ if(o.status==="arrived")return{r:null,pos:home,f:1,mi:0};
+ if(o.status==="picked"){if(g&&hasLL(bank)){const p={lat:g.lat,lng:g.lng};return{r:[p,bank],pos:p,f:0,mi:dist(p,bank),live:true}}
+  const r=routeOf(home,bank);const f=Math.min(1,(now-(o.leaveAt||0))/(o.simMs2||1));return{r,pos:along(r,f),f,mi:dist(home,bank)*(1-f)}}
+ return{r:null,pos:bank,f:1,mi:0}}
+let demoBusy=false;
+async function demoStep(o){/* the donor's own page drives a demo driver through each stage */
+ if(!o.driver||!o.driver.demo||o.donor!==ME||demoBusy)return;const now=Date.now();let next=null;
+ if(o.status==="accepted"&&now>o.departAt+o.simMs)next={status:"arrived",stamps:{arrived:now}};
+ else if(o.status==="arrived"&&now>o.stamps.arrived+4000)next={status:"picked",leaveAt:now,simMs2:simMs(dist(o.home,bankOf(o))),stamps:{picked:now}};
+ else if(o.status==="picked"&&now>o.leaveAt+o.simMs2)next={status:"delivered",stamps:{delivered:now}};
+ if(next){demoBusy=true;try{await patch(o.id,next)}catch(e){}demoBusy=false}}
+async function sendDemo(o){const r=rng(hash(o.id));const p=DEMO_DRIVERS[Math.floor(r()*DEMO_DRIVERS.length)];const ang=r()*Math.PI*2;
+ const x=Math.max(50,Math.min(950,Math.round((o.home.x+Math.cos(ang)*220)/50)*50)),y=Math.max(50,Math.min(600,Math.round((o.home.y+Math.sin(ang)*160)/50)*50));
+ const start={x,y};if(hasLL(o.home)){start.lat=o.home.lat+Math.cos(ang)*.016;start.lng=o.home.lng+Math.sin(ang)*.02}
+ const mi=dist(start,o.home);const now=Date.now();
+ try{await claim(o.id,{status:"accepted",driver:{uid:"demo",demo:true,...p,...start},bank:bankSnap(recommend(o.home)),departAt:now,simMs:simMs(mi),eta:mins(mi),stamps:{accepted:now}})}catch(e){writeFail(e)}}
+function renderTrack(o){$("#cartbar").hidden=true;const d=["accepted","arrived","picked","delivered"].includes(o.status)?o.driver:null;const rq=o.status==="requested"?o.request:null;const ix=o.status==="cancelled"?-1:STAGE_IX[o.status];const online=onlineDrivers();const near=o.status==="open"?nearestFor(o,online):null;
+ $("#app").innerHTML=`<section><h1 id="t-title"></h1><p class="lead" id="t-sub"></p>
+  ${rq?`<div class="card ask"><h2>A driver is available</h2><div class="driver"><div class="avatar" style="background:#fff;color:#3b3bd6">${esc((rq.name||"D")[0])}</div><div><b>${esc(rq.name)}</b><small>${esc(rq.car)}${rq.plate?" · "+esc(rq.plate):""} · ${dist(rq,o.home).toFixed(1)} mi away</small></div></div>
+   <p style="font-weight:800;margin:14px 0">Your request expired, but ${esc(rq.name.split(" ")[0])} is free now. Do you still want to donate these ${o.n} cans?</p>
+   <div class="toolbar" style="margin:0"><button class="btn light" id="rq-yes" type="button">Yes, send them</button><button class="btn out" id="rq-no" type="button">No, cancel</button></div>
+   <p class="note" style="color:#fff;opacity:.85">If you don't answer within 30 minutes, the request lapses.</p></div>`:""}
+  <div class="card">${o.status==="expired"?`<div class="driver"><div class="avatar" style="background:var(--warn)">!</div><div><b>No drivers available</b><small>Expired at ${clock(o.stamps.expired||o.expiresAt)}. Drivers can still find it on their Expired page for ${EXPIRED_DAYS} days.</small></div></div>`:rq?`<div class="driver"><div class="avatar">${esc((rq.name||"D")[0])}</div><div><b>Waiting for your answer</b><small>Answer above to start the pickup.</small></div></div>`:d?`<div class="driver"><div class="avatar">${esc((d.name||"D")[0])}</div><div><b>${esc(d.name)}</b>${d.demo?`<span class="pill">Demo</span>`:""}<small>${esc(d.car)}${d.plate?" · "+esc(d.plate):""}</small></div><div class="eta"><small style="color:var(--muted);font-weight:800" id="eta-l"></small><b id="eta"></b></div></div>`:
+   `<div class="driver"><div class="avatar"><span class="spin" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span></div><div><b>${online.length?`${online.length} driver${online.length>1?"s":""} online`:"No drivers online yet"}</b><small>${near?`Offering to ${esc(near.name)}, ${dist(near,o.home).toFixed(1)} mi away`:"Any driver who goes online in the next few minutes will see it."}</small></div></div>
+   <div class="window"><span>Waiting for a driver</span><b id="w-left"></b></div><div class="wbar"><i id="w-bar"></i></div>`}
+   <ol class="steps">${STAGES.map(([k,n],i)=>`<li class="${i<ix||ix===4?"done":i===ix?"now":""}"><span>${n}</span><time>${clock(o.stamps[k])}</time></li>`).join("")}</ol>
+   <div class="line"><span>Pickup at</span><span>${esc(o.addr)}</span></div>
+   <div class="line"><span>Going to</span><span>${esc(bankOf(o).name)}</span></div>
+   <div class="line"><span>Order</span><span class="nw">${esc(o.id)}</span></div>
+   <div class="toolbar" style="margin:16px 0 0">
+    ${o.status==="open"?`<button class="btn" id="demo" type="button">Send a demo driver</button>`:""}
+    ${o.status==="expired"?`<button class="btn" id="retry" type="button">Try again for 10 minutes</button>`:""}
+    ${["open","accepted","expired"].includes(o.status)?`<button class="btn ghost" id="cancel" type="button">${o.status==="expired"?"Cancel donation":"Cancel pickup"}</button>`:""}
+    ${["delivered","cancelled"].includes(o.status)?`<button class="btn" id="again" type="button">Donate again</button>`:""}</div>
+   ${o.status==="open"?`<p class="note">Drivers have 10 minutes to accept. No one around? A demo driver plays out the pickup, or open CanDasher (link at the bottom) and accept it yourself.</p>`:""}
+   ${o.status==="expired"?`<p class="note">We'll notify you here if a driver asks to take it.</p>`:""}</div></section>
+ <aside><div id="map-slot"></div>
+  <div class="card summary"><h2>Your donation</h2>${o.items.map(l=>`<div class="line"><span>${esc(l.name)}</span><span class="nw">× ${l.qty}</span></div>`).join("")}<div class="stats"><div class="stat"><b>${o.n}</b><small>cans</small></div><div class="stat"><b>${(+o.lb).toFixed(1)}</b><small>pounds</small></div><div class="stat"><b>${o.meals}</b><small>meals</small></div></div><p class="note">${GEO.ok?"Map data © OpenStreetMap contributors. Drives are simulated unless your driver shares GPS.":"Drives on the map are sped up."}</p></div></aside>`;
+ const c=$("#cancel");if(c)c.onclick=async()=>{if(!c.dataset.sure){c.dataset.sure=1;c.textContent="Tap again to cancel";return}try{await patch(o.id,{status:"cancelled",stamps:{cancelled:Date.now()}})}catch(e){writeFail(e)}};
+ const dm=$("#demo");if(dm)dm.onclick=()=>{dm.disabled=true;sendDemo(o)};
+ const rt=$("#retry");if(rt)rt.onclick=async()=>{rt.disabled=true;const now=Date.now();try{await patch(o.id,{status:"open",expiresAt:now+WINDOW_MS,declined:[],request:null,stamps:{open:now,expired:null}})}catch(e){writeFail(e);rt.disabled=false}};
+ const ry=$("#rq-yes");if(ry)ry.onclick=async()=>{ry.disabled=true;const r=o.request;const mi=dist(r,o.home);const now=Date.now();
+  try{await patch(o.id,{status:"accepted",driver:{uid:r.uid,name:r.name,car:r.car,plate:r.plate||"",x:r.x,y:r.y,...(hasLL(r)?{lat:r.lat,lng:r.lng}:{})},departAt:now,simMs:simMs(mi),eta:mins(mi),bank:bankSnap(recommend(o.home)),stamps:{accepted:now}})}catch(e){writeFail(e);ry.disabled=false}};
+ const rn=$("#rq-no");if(rn)rn.onclick=async()=>{if(!rn.dataset.sure){rn.dataset.sure=1;rn.textContent="Tap again to cancel";return}try{await patch(o.id,{status:"cancelled",stamps:{cancelled:Date.now()}})}catch(e){writeFail(e)}};
+ const ag=$("#again");if(ag)ag.onclick=()=>{S.myOrder=null;if(o.status==="delivered"){S.cart=[];S.agree=false}save();render()};
+ const bank=bankOf(o);
+ const draw=mountMap(()=>{const L=legOf(o);const ms=[{t:"bank",...bank},{t:"home",...o.home}];if(o.status==="open")online.forEach(x=>ms.push({...x,t:"car"}));if(rq)ms.push({...rq,t:"car",hot:true});if(L&&o.status!=="delivered")ms.push({t:"car",hot:true,...L.pos});
+  return{fit:o.status==="picked"||o.status==="delivered"?[o.home,bank]:d?[o.home,L&&L.live?L.pos:d]:rq?[o.home,rq]:[o.home,...(near?[near]:[])],routes:L&&L.r?[L.r]:[],markers:ms}},{tall:true,label:"Your driver on the map"});
+ const first=(d&&d.name||"").split(" ")[0];
+ tickFn=()=>{const cur=ORD[o.id]||o;demoStep(cur);const L=legOf(o);draw();
+  const sub={open:near?`Offered to the closest driver. If they pass, it goes to the next one.`:`We'll match you as soon as a driver near you goes online.`,
+   accepted:`${first} is ${L?L.mi.toFixed(1):"?"} mi away and heading to you.`,arrived:`${first} is outside. ${o.notes?"They have your note: “"+o.notes+"”":"Bring your cans to the door."}`,
+   picked:`Your ${o.n} cans are on their way to ${bank.name}.`,expired:"No driver could take it within 10 minutes. Try again now, or wait: a driver who frees up can still ask for it.",requested:"Confirm and they'll head over right away.",delivered:`Your ${(+o.lb).toFixed(1)} lb of food makes about ${o.meals} meals for neighbours in need.`,cancelled:"This pickup was cancelled."}[o.status];
+  $("#t-title").textContent=o.status==="delivered"?"Thank you!":o.status==="cancelled"?"Pickup cancelled":o.status==="expired"?"No drivers available":o.status==="requested"?"A driver is available":STAGES[STAGE_IX[o.status]][1];
+  const wl=$("#w-left");if(wl&&o.expiresAt){const left=o.expiresAt-Date.now();wl.textContent=fmtLeft(left)+" left";$("#w-bar").style.width=Math.max(0,left/WINDOW_MS*100)+"%"}$("#t-sub").textContent=sub;
+  const e=$("#eta");if(e){const left=o.status==="accepted"?(L.live?mins(L.mi):Math.max(1,Math.ceil((o.eta||5)*(1-L.f)))):0;e.textContent=o.status==="accepted"?left+" min":o.status==="delivered"?"Done":o.status==="picked"?"En route":"Here";$("#eta-l").textContent=o.status==="accepted"?"Arriving in":"Status"}
+  MAPEL.querySelector(".tag").textContent=o.status==="open"?(online.length?`${online.length} online nearby`:"Waiting for drivers"):o.status==="accepted"?`${d.name} · ${L.mi.toFixed(1)} mi away`:o.status==="arrived"?"At your door":o.status==="picked"?`${L.mi.toFixed(1)} mi to the food bank`:o.status==="delivered"?"Delivered":o.status==="expired"?"Request expired":o.status==="requested"?"A driver is free":"Cancelled"};
+ tickFn()}
+
+/* ================= DRIVE ================= */
+let offerClock={};
+function driveTabs(){const n=expiredList().length;const ok=drvStatus()==="approved";const pend=Object.keys(APPS).filter(u=>statusOf(u)==="pending").length;
+ const tabs=(ok?[["#dasher","Live requests",!S.sub],["#dasher-expired","Expired"+(n?` (${n})`:""),S.sub==="expired"]]:[["#dasher","My application",S.sub!=="admin"]]).concat(ADMIN?[["#dasher-admin","Applications"+(pend?` (${pend})`:""),S.sub==="admin"]]:[]);
+ return tabs.length>1?`<div class="chips" role="group" aria-label="Driver pages">${tabs.map(([h,t,on])=>`<a class="chip" href="${h}" aria-pressed="${!!on}">${t}</a>`).join("")}</div>`:""}
+function expiredList(){const cut=Date.now()-EXPIRED_DAYS*864e5;return Object.values(ORD).filter(o=>(o.status==="expired"||o.status==="requested")&&(o.stamps.expired||o.expiresAt||o.created)>cut)}
+function syncDrv(){const a=APPS[ME];if(a&&drvStatus()==="approved"){S.drv.name=a.name;S.drv.car=a.car;S.drv.plate=a.plate;if(!S.drv.zip)S.drv.zip=a.zip}}
+function renderDrive(){$("#cartbar").hidden=true;syncDrv();const me=myDrv();const ready=drvReady();const on=S.drv.online&&ready;const job=myJob();const pend=job?null:myPending();
+ const open=Object.values(ORD).filter(o=>o.status==="open").map(o=>({o,mi:dist(me,o.home)})).sort((a,b)=>a.mi-b.mi);
+ const list=onlineDrivers();const offers=on&&!job&&!pend?open.filter(({o})=>{const n=nearestFor(o,list);return n&&n.uid===ME}):[];
+ const offer=offers[0];if(offer&&!offerClock[offer.o.id])offerClock[offer.o.id]=Date.now();
+ const done=Object.values(ORD).filter(o=>o.driver&&o.driver.uid===ME&&o.status==="delivered");const dn=done.reduce((s,o)=>s+o.n,0),dl=done.reduce((s,o)=>s+(+o.lb),0);
+ const prof=`<details class="card prof"${ready?"":" open"}><summary><span>Driver profile</span><span class="note" style="margin:0">${ready?esc(S.drv.name)+" · "+esc(S.drv.car):"Required to go online"}</span></summary>
+   <dl class="kv"><dt>Name</dt><dd>${esc(S.drv.name)}</dd><dt>Vehicle</dt><dd>${esc(S.drv.car)}</dd><dt>Plate</dt><dd>${esc(S.drv.plate)}</dd></dl>
+   <p class="note" style="margin:0 0 12px">From your approved application. <a href="#dasher-apply">Update it</a> if these change; updates are reviewed again.</p>
+   <div class="grid2"><label class="f">Where you're starting from<input id="d-street" value="${esc(S.drv.street)}" placeholder="Street address"></label><label class="f">Evansville ZIP<input id="d-zip" inputmode="numeric" value="${esc(S.drv.zip)}" maxlength="5"></label></div>
+   ${drvGeoLine()}
+   ${GEO.ok&&"geolocation" in navigator?`<label class="check"><input type="checkbox" id="d-gps"${S.drv.useGps?" checked":""}> Use my phone's GPS for my location, and share it with the donor during a pickup</label>`:""}</details>`;
+ let mainCard="";
+ if(job){const ix=STAGE_IX[job.status];const L=legOf(job);
+  const nav=job.status==="picked"?navTo(bankOf(job)):navTo({addr:job.addr});
+  mainCard=`<div class="card"><h2>${job.status==="accepted"?"Head to the pickup":job.status==="arrived"?"Collect the cans":"Drop off at the food bank"}</h2>
+   <div class="driver"><div class="avatar">${job.status==="picked"?"FB":esc(String(job.n))}</div><div><b>${job.status==="picked"?esc(bankOf(job).name):esc(job.addr)}</b><small>${job.status==="picked"?`${job.n} cans · ${(+job.lb).toFixed(1)} lb on board`:`${job.n} cans · ${(+job.lb).toFixed(1)} lb${job.when?" · scheduled "+esc(new Date(job.when).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"})):""}`}</small></div><div class="eta"><small style="color:var(--muted);font-weight:800">Distance</small><b id="j-mi">${L?L.mi.toFixed(1):"0.0"} mi</b></div></div>
+   ${job.notes&&job.status!=="picked"?`<div class="result"><b>Donor's note</b><br>${esc(job.notes)}</div>`:""}
+   ${job.status==="arrived"?`<div class="result"><b>Check off what you collect</b>${job.items.map((it,i)=>`<label class="check"><input type="checkbox" class="pk" data-i="${i}"> ${esc(it.name)} × ${it.qty}</label>`).join("")}<p class="note" style="margin:0">Leave anything opened, bulging or expired with the donor.</p></div>`:""}
+   ${dropHTML(job)}
+   <div class="toolbar" style="margin:16px 0 0"><a class="btn ghost" href="${nav}" target="_blank" rel="noopener">Open in Maps</a>
+    ${job.status==="accepted"?`<button class="btn go" id="j-next" type="button">I've arrived</button>`:job.status==="arrived"?`<button class="btn go" id="j-next" type="button" disabled>Confirm pickup</button>`:`<button class="btn go" id="j-next" type="button">Delivered to food bank</button>`}
+    ${job.status==="accepted"?`<button class="btn ghost" id="j-drop" type="button">Can't make it</button>`:""}</div></div>`}
+ else if(pend){mainCard=pendingCard(pend)}
+ else if(offer){const o=offer.o;mainCard=`<div class="card offer"><h2>New pickup request</h2><div class="big">${offer.mi.toFixed(1)} mi · ${o.n} cans</div>
+   <div class="line"><span>Area</span><span>${esc(areaOf(o))}</span></div><div class="line"><span>Load</span><span class="nw">${(+o.lb).toFixed(1)} lb · about ${o.meals} meals</span></div><div class="line"><span>Drop-off</span><span>${esc(recommend(o.home).name)} · ${dist(o.home,recommend(o.home)).toFixed(1)} mi</span></div>
+   <div class="timer"><i id="o-bar" style="width:100%"></i></div>
+   <div class="toolbar" style="margin:0"><button class="btn light" id="o-yes" type="button">Accept · <span id="o-left">45</span>s</button><button class="btn out" id="o-no" type="button">Pass</button></div>
+   <p class="note" style="color:#fff;opacity:.85">You're the closest available driver. Exact address shows after you accept.</p></div>`}
+ const others=open.filter(x=>!offer||x.o.id!==offer.o.id);
+ $("#app").innerHTML=`<section><h1>${job?"On a pickup":on?"You're online":"Drive for CanDash"}</h1><p class="lead">${job?"Follow the steps below. The donor sees each update live.":on?"Requests come to the closest available driver first. You'll get an alert for each new one.":"Go online to get pickup requests from donors near you."}</p>
+  ${driveTabs()}${prof}
+  <div class="card"><div class="online"><button class="switch" id="go" role="switch" aria-checked="${on}" aria-label="Online"${ready?"":" disabled"}${job?" disabled":""}></button><div><b><span class="dot${on?" on":""}"></span>${on?"Online":"Offline"}</b><small>${!ready?"Add your starting address in your profile to go online.":job?"You're busy with a pickup.":on?`${list.length} driver${list.length===1?"":"s"} online · ${open.length} open request${open.length===1?"":"s"}`:"Tap to start taking requests."}</small></div></div></div>
+  ${mainCard}
+  ${!job?`<div class="card"><h2>Open requests</h2>${loadNote?`<p class="note">${esc(loadNote)}</p>`:""}${others.length?others.map(({o,mi})=>`<div class="req"><div><b>${esc(areaOf(o))}</b><small>${o.n} cans · ${(+o.lb).toFixed(1)} lb · ${ago(o.created)}${o.when?" · scheduled":""}</small></div><div class="mi">${mi.toFixed(1)} mi</div><div class="window" style="grid-column:1/-1;margin:0"><span>Expires in</span><b data-exp="${o.expiresAt||0}">${fmtLeft((o.expiresAt||0)-Date.now())}</b></div>${on?`<button class="btn ghost" data-take="${esc(o.id)}" type="button" style="grid-column:1/-1;min-height:40px;padding:8px 14px">Take this pickup</button>`:""}</div>`).join(""):`<p class="empty">${offer?"No other requests right now.":"No open requests right now. They'll appear here the moment a donor asks."}</p>`}</div>`:""}
+ </section>
+ <aside><div id="map-slot"></div>
+  <div class="card summary"><h2>Your impact</h2><div class="stats"><div class="stat"><b>${done.length}</b><small>pickups</small></div><div class="stat"><b>${dn}</b><small>cans</small></div><div class="stat"><b>${Math.floor(dl/LB_PER_MEAL)}</b><small>meals</small></div></div>
+  <p class="note">${GEO.ok?"Map data © OpenStreetMap contributors."+(S.drv.useGps?"":" Turn on GPS in your profile so donors see you move."):"Your starting point is placed on a sample map; drives are sped up."}${LIVE?"":" Without the shared link, orders stay in this browser."}</p></div>
+  <div class="card"><h2>Partner food banks</h2>${rankBanks(ready?me:BANK).map(({p,mi,open})=>`<div class="line"><span><b>${esc(p.name)}</b><small style="display:block;color:var(--muted)">${esc(hoursText(p))} · <span class="${open?"open":"closed"}">${open?"Open now":"Closed"}</span></small></span><span class="nw">${ready?mi.toFixed(1)+" mi":""}</span></div>`).join("")}
+  <p class="note">CanDasher recommends the nearest one that's open when you take a pickup. These are placeholders until the approved Evansville list is ready.</p></div></aside>`;
+ [["d-street","street"],["d-zip","zip"]].forEach(([id,k])=>{const el=$("#"+id);el.addEventListener("input",()=>{S.drv[k]=el.value;save()});el.addEventListener("change",()=>{presenceSync();setTimeout(()=>{render();if(k==="street"||k==="zip")locateDriver()},0)})});
+ const gp=$("#d-gps");if(gp)gp.onchange=()=>{S.drv.useGps=gp.checked;save();if(gp.checked)askGps();else{S.drv.gps=null;presenceSync();render()}};
+ ensureWatch();
+ const go=$("#go");go.onclick=()=>{S.drv.online=!S.drv.online;if(S.drv.online){askNotify();Object.values(ORD).forEach(o=>{if(o.status==="open")seenOpen.delete(o.id)})}presenceSync();render()};
+ bindPending(pend);
+ document.querySelectorAll("[data-take]").forEach(b=>b.onclick=()=>accept(b.dataset.take,b));
+ if(offer){$("#o-yes").onclick=e=>accept(offer.o.id,e.currentTarget);$("#o-no").onclick=()=>pass(offer.o)}
+ document.querySelectorAll('input[name="bank"]').forEach(r=>r.onchange=async()=>{const p=partners().find(x=>x.id===r.value);if(!p||!job)return;try{await patch(job.id,{bank:bankSnap(p)});toast(`Drop-off set to ${p.name}. The donor can see it.`)}catch(e){writeFail(e)}});
+ if(job){const nx=$("#j-next");
+  if(job.status==="arrived"){const boxes=[...document.querySelectorAll(".pk")];boxes.forEach(b=>b.onchange=()=>nx.disabled=!boxes.some(x=>x.checked))}
+  nx.onclick=async()=>{nx.disabled=true;const now=Date.now();let d;
+   if(job.status==="accepted")d={status:"arrived",stamps:{arrived:now}};
+   else if(job.status==="arrived"){const kept=[...document.querySelectorAll(".pk")].map(b=>b.checked);const items=job.items.filter((_,i)=>kept[i]);const n=items.reduce((s,i)=>s+i.qty,0),lb=items.reduce((s,i)=>s+i.qty*i.oz,0)/16;
+    d={status:"picked",items,n,lb:+lb.toFixed(2),meals:Math.floor(lb/LB_PER_MEAL),leaveAt:now,simMs2:simMs(dist(job.home,bankOf(job))),stamps:{picked:now}}}
+   else d={status:"delivered",stamps:{delivered:now}};
+   try{await patch(job.id,d);presenceSync()}catch(e){writeFail(e);nx.disabled=false}};
+  const dr=$("#j-drop");if(dr)dr.onclick=async()=>{if(!dr.dataset.sure){dr.dataset.sure=1;dr.textContent="Tap again to release it";return}
+   try{await patch(job.id,{status:"open",driver:null,declined:[...(job.declined||[]),ME],expiresAt:Date.now()+WINDOW_MS,stamps:{accepted:null}});presenceSync()}catch(e){writeFail(e)}}}
+ const draw=mountMap(()=>{const meNow=myDrv();const ms=[];let fit=[meNow],routes=[];
+  if(job){const L=legOf(job);const bank=bankOf(job);ms.push({t:"bank",...bank},{t:"home",...job.home},{t:"car",hot:true,...(L?L.pos:meNow)});fit=job.status==="picked"?[job.home,bank]:[L&&L.live?L.pos:meNow,job.home];if(L&&L.r)routes=[L.r]}
+  else{partners().forEach(p=>ms.push({...p,t:"bank"}));open.forEach(({o})=>ms.push({...o.home,t:"pin",label:o.n}));list.filter(d=>d.uid!==ME).forEach(d=>ms.push({...d,t:"car"}));if(ready)ms.push({...meNow,t:"car",hot:true});fit=[meNow,...open.slice(0,3).map(x=>x.o.home)];if(offer)routes=[routeOf(meNow,offer.o.home)]}
+  return{fit:ready?fit:[BANK],routes,markers:ms}},{tall:true,label:"Map of pickup requests"});
+ tickFn=()=>{draw();const tag=MAPEL.querySelector(".tag");
+  if(job){const L=legOf(job);$("#j-mi").textContent=(L?L.mi:0).toFixed(1)+" mi";tag.textContent=job.status==="picked"?"To the food bank":job.status==="arrived"?"At the pickup":"Driving to the pickup"}
+  else tag.textContent=ready?(open.length?`${open.length} request${open.length>1?"s":""} on the map`:"No requests nearby yet"):"Set your starting point";
+  document.querySelectorAll("[data-exp]").forEach(el=>{el.textContent=fmtLeft(+el.dataset.exp-Date.now())});
+  if(offer&&$("#o-bar")){const left=Math.max(0,OFFER_MS-(Date.now()-offerClock[offer.o.id]));$("#o-bar").style.width=(left/OFFER_MS*100)+"%";$("#o-left").textContent=Math.ceil(left/1000);if(!left)pass(offer.o)}};
+ tickFn()}
+function dropHTML(job){const rk=rankBanks(job.home);const rec=recommend(job.home);const chosen=(job.bank&&job.bank.id)||rec.id;const ch=rk.find(x=>x.p.id===chosen);
+ return`<fieldset class="banks"><legend>Drop-off food bank</legend>${rk.map(({p,mi,open})=>`<label class="bankopt"><input type="radio" name="bank" value="${esc(p.id)}"${p.id===chosen?" checked":""}><span><b>${esc(p.name)}</b>${p.id===rec.id?`<span class="pill">Recommended</span>`:""}<small>${mi.toFixed(1)} mi from the pickup · <span class="${open?"open":"closed"}">${open?"Open now":"Closed now"}</span> · ${esc(hoursText(p))}</small></span></label>`).join("")}</fieldset>
+ ${ch&&!ch.open?`<p class="err">${esc(ch.p.name)} is closed right now. Pick one that's open, or hold the cans until it opens.</p>`:""}`}
+function pendingCard(o){return`<div class="card"><h2>Waiting for the donor</h2><div class="driver"><div class="avatar"><span class="spin" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span></div><div><b>${esc(areaOf(o))}</b><small>${o.n} cans · ${(+o.lb).toFixed(1)} lb · ${dist(myDrv(),o.home).toFixed(1)} mi away</small></div></div>
+   <p class="note">We've asked the donor if they still want to donate. You'll get an alert when they answer. The request lapses after 30 minutes.</p>
+   <div class="toolbar" style="margin:12px 0 0"><button class="btn ghost" id="p-wd" type="button">Withdraw request</button></div></div>`}
+function bindPending(o){const b=$("#p-wd");if(!o||!b)return;b.onclick=async()=>{b.disabled=true;try{await patch(o.id,{status:"expired",request:null,stamps:{requested:null}});presenceSync()}catch(e){writeFail(e);b.disabled=false}}}
+async function requestPickup(id,btn){if(drvStatus()!=="approved"){toast("Only approved drivers can request pickups.");return}if(btn)btn.disabled=true;const me=myDrv();const now=Date.now();askNotify();
+ const r={uid:ME,name:S.drv.name.trim(),car:S.drv.car.trim(),plate:S.drv.plate.trim(),x:me.x,y:me.y,at:now,...(hasLL(me)?{lat:me.lat,lng:me.lng}:{})};
+ try{const ok=await claim(id,{status:"requested",request:r,stamps:{requested:now}},"expired");
+  if(ok){presenceSync();toast("Request sent. We'll let you know when the donor answers.")}else{toast("Another driver already asked for that one.");if(btn)btn.disabled=false}}catch(e){writeFail(e);if(btn)btn.disabled=false}}
+function renderExpired(){$("#cartbar").hidden=true;syncDrv();const me=myDrv();const ready=drvReady();const job=myJob();const pend=job?null:myPending();
+ const list=expiredList().map(o=>({o,mi:dist(me,o.home)})).sort((a,b)=>ready?a.mi-b.mi:b.o.created-a.o.created);
+ const busy=!!(job||pend);
+ $("#app").innerHTML=`<section><h1>Expired requests</h1><p class="lead">Pickups no driver took within 10 minutes. If you're free now, ask the donor whether they still want to donate.</p>
+  ${driveTabs()}
+  ${pend?pendingCard(pend):""}
+  ${!ready?`<div class="card"><p class="empty" style="padding:0">Add your starting address on the Live requests page before asking for a pickup.</p></div>`:""}
+  ${job?`<div class="card"><p class="empty" style="padding:0">Finish your current pickup first. <a href="#dasher">Back to it</a></p></div>`:""}
+  <div class="card">${loadNote?`<p class="note">${esc(loadNote)}</p>`:""}${list.length?list.map(({o,mi})=>{const mine=o.status==="requested"&&o.request&&o.request.uid===ME;const other=o.status==="requested"&&!mine;
+   return`<div class="req"><div><b>${esc(areaOf(o))}${other?`<span class="pill warn">Another driver asked</span>`:mine?`<span class="pill">You asked</span>`:""}</b><small>${o.n} cans · ${(+o.lb).toFixed(1)} lb · about ${o.meals} meals · expired ${ago(o.stamps.expired||o.expiresAt||o.created)}</small></div><div class="mi">${mi.toFixed(1)} mi</div>
+    ${o.status==="expired"?`<button class="btn" data-req="${esc(o.id)}" type="button" style="grid-column:1/-1;min-height:40px;padding:8px 14px"${!ready||busy?" disabled":""}>Request this pickup</button>`:""}</div>`}).join(""):`<p class="empty">No expired requests. Every recent pickup found a driver.</p>`}</div>
+ </section>
+ <aside><div id="map-slot"></div>
+  <div class="card summary"><h2>How it works</h2><ol class="steps" style="margin:0">
+   <li class="now"><span>You request an expired pickup</span><time></time></li><li><span>The donor gets an alert and confirms</span><time></time></li><li><span>The pickup starts like any other</span><time></time></li></ol></div></aside>`;
+ document.querySelectorAll("[data-req]").forEach(b=>b.onclick=()=>requestPickup(b.dataset.req,b));bindPending(pend);
+ const draw=mountMap(()=>{const ms=[];list.forEach(({o})=>ms.push({...o.home,t:"pin",label:o.n}));if(ready)ms.push({...me,t:"car",hot:true});
+  return{fit:ready?[me,...list.slice(0,3).map(x=>x.o.home)]:list.length?list.slice(0,4).map(x=>x.o.home):[BANK],routes:[],markers:ms}},{tall:true,label:"Map of expired pickup requests"});
+ tickFn=()=>{draw();MAPEL.querySelector(".tag").textContent=list.length?`${list.length} expired request${list.length>1?"s":""}`:"Nothing expired"};tickFn()}
+const AP_CHECKS=[["c18","I'm 18 or older"],["lic","I have a valid driver's license"],["ins","My vehicle is registered and insured"],["lift","I can lift boxes of up to 25 lb"],["bg","I agree to a background check before my first pickup"]];
+const AVAIL=[["wd","Weekday daytimes"],["ev","Weekday evenings"],["we","Weekends"]];
+function appDetails(a){return`<dl class="kv"><dt>Name</dt><dd>${esc(a.name)}</dd><dt>Phone</dt><dd>${esc(a.phone)}</dd><dt>Email</dt><dd>${esc(a.email)}</dd><dt>Vehicle</dt><dd>${esc(a.car)}</dd><dt>Plate</dt><dd>${esc(a.plate)}</dd><dt>ZIP</dt><dd>${esc(a.zip)}</dd><dt>Available</dt><dd>${esc((a.avail||[]).map(k=>(AVAIL.find(x=>x[0]===k)||[,k])[1]).join(", ")||"Not given")}</dd>${a.why?`<dt>Why</dt><dd>${esc(a.why)}</dd>`:""}</dl>`}
+function renderApply(st){$("#cartbar").hidden=true;const a=APPS[ME];const d=APPROVALS[ME];const form=st==="none"||S.sub==="apply"||S.editApp;
+ const dr=S.appDraft||(a?{...a}:{name:"",phone:"",email:"",car:"",plate:"",zip:"",avail:[],why:"",checks:{}});
+ const head={none:["Drive with CanDasher","Apply to pick up donated cans around Evansville and bring them to partner food banks. We review every application before you can accept orders."],
+  pending:["Application received","We're reviewing it. You'll get an alert here as soon as there's a decision."],
+  approved:["Update your application","Changes to your details are reviewed again before you can keep accepting orders."],
+  rejected:["Application not approved","You can update your details and apply again."],revoked:["Driver access paused","Contact CanDash, or update your details and apply again."]}[st]||["Apply",""];
+ $("#app").innerHTML=`<section><h1>${head[0]}</h1><p class="lead">${head[1]}</p>${driveTabs()}
+  ${a&&!form?`<div class="card"><h2>Your application <span class="status ${st}">${{pending:"Under review",approved:"Approved",rejected:"Not approved",revoked:"Paused"}[st]||st}</span></h2>
+   ${d&&d.reason&&st!=="pending"?`<div class="result" style="margin-top:0"><b>Note from CanDash</b><br>${esc(d.reason)}</div>`:""}
+   ${appDetails(a)}<p class="note">Submitted ${new Date(a.submittedAt).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}.</p>
+   <button class="btn ghost" id="ap-edit" type="button">${st==="pending"?"Edit application":"Update and reapply"}</button></div>`:""}
+  ${form?`<form class="card appform" id="ap-form" novalidate>
+   <fieldset><legend>About you</legend><label class="f">Full name<input id="ap-name" autocomplete="name" value="${esc(dr.name)}" maxlength="60"></label>
+    <div class="grid2"><label class="f">Phone<input id="ap-phone" type="tel" autocomplete="tel" inputmode="tel" value="${esc(dr.phone)}" placeholder="(812) 555-0142"></label><label class="f">Email<input id="ap-email" type="email" autocomplete="email" value="${esc(dr.email)}"></label></div></fieldset>
+   <fieldset><legend>Your vehicle</legend><div class="grid2"><label class="f">Make, model and color<input id="ap-car" value="${esc(dr.car)}" placeholder="Green Toyota Corolla" maxlength="40"></label><label class="f">License plate<input id="ap-plate" value="${esc(dr.plate)}" maxlength="10"></label></div>
+    <label class="f">Evansville ZIP you'll usually drive from<input id="ap-zip" inputmode="numeric" maxlength="5" value="${esc(dr.zip)}" style="max-width:180px"></label></fieldset>
+   <fieldset><legend>When you can drive</legend>${AVAIL.map(([k,t])=>`<label class="check"><input type="checkbox" class="ap-av" value="${k}"${(dr.avail||[]).includes(k)?" checked":""}> ${t}</label>`).join("")}</fieldset>
+   <fieldset><legend>Requirements</legend>${AP_CHECKS.map(([k,t])=>`<label class="check"><input type="checkbox" class="ap-ck" value="${k}"${dr.checks&&dr.checks[k]?" checked":""}> ${t}</label>`).join("")}</fieldset>
+   <label class="f">Why do you want to drive? (optional)<textarea id="ap-why" maxlength="400">${esc(dr.why||"")}</textarea></label>
+   <p class="err" id="ap-err" hidden></p>
+   <div class="toolbar" style="margin:0"><button class="btn" type="submit">${a?"Submit for review":"Send application"}</button>${a?`<button class="btn ghost" type="button" id="ap-cancel">Cancel</button>`:""}</div>
+   <p class="note">Your phone and email are only seen by the CanDash team.</p></form>`:""}
+ </section>
+ <aside><div class="card"><h2>How it works</h2><ol class="steps" style="margin:0">
+  <li class="${a?"done":"now"}"><span>Send your application</span><time></time></li><li class="${st==="pending"?"now":st==="approved"?"done":""}"><span>CanDash reviews it</span><time></time></li><li class="${st==="approved"?"now":""}"><span>Go online and accept pickups</span><time></time></li></ol></div>
+  <div class="card"><h2>What drivers do</h2><p style="margin:0">Pick up boxes of canned food from donors' doorsteps in Evansville and drop them at the nearest partner food bank. Most pickups take under 30 minutes.</p></div></aside>`;
+ const ed=$("#ap-edit");if(ed)ed.onclick=()=>{S.editApp=true;render()};
+ const cn=$("#ap-cancel");if(cn)cn.onclick=()=>{S.editApp=false;S.appDraft=null;if(S.sub==="apply")location.hash="#dasher";else render()};
+ const f=$("#ap-form");if(!f)return;
+ const read=()=>({name:$("#ap-name").value.trim(),phone:$("#ap-phone").value.trim(),email:$("#ap-email").value.trim(),car:$("#ap-car").value.trim(),plate:$("#ap-plate").value.trim().toUpperCase(),zip:$("#ap-zip").value.trim(),
+  avail:[...document.querySelectorAll(".ap-av:checked")].map(x=>x.value),why:$("#ap-why").value.trim(),checks:Object.fromEntries([...document.querySelectorAll(".ap-ck")].map(x=>[x.value,x.checked]))});
+ f.addEventListener("input",()=>{S.appDraft=read()});
+ f.onsubmit=async e=>{e.preventDefault();const v=read();const err=$("#ap-err");
+  const bad=v.name.split(/\s+/).length<2?"Enter your first and last name.":v.phone.replace(/\D/g,"").length!==10?"Enter a 10-digit phone number.":!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)?"Enter a valid email address.":
+   v.car.length<5?"Describe your vehicle: make, model and color.":v.plate.length<2?"Enter your license plate.":!evvZip(v.zip)?"Enter an Evansville ZIP code (477xx). CanDasher only operates in Evansville, Indiana.":
+   !v.avail.length?"Choose at least one time you can drive.":AP_CHECKS.some(([k])=>!v.checks[k])?"All requirements must be checked to drive with CanDasher.":"";
+  if(bad){err.textContent=bad;err.hidden=false;return}
+  const btn=f.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="Sending…";askNotify();
+  try{await submitApp({uid:ME,...v,submittedAt:Date.now()});S.appDraft=null;S.editApp=false;toast("Application sent. We'll let you know here.");if(S.sub==="apply")location.hash="#dasher";else render()}
+  catch(e2){btn.disabled=false;btn.textContent="Send application";err.textContent=e2&&e2.code==="invalid_argument"?"You need Contributor access to this app to apply. Ask CanDash to share it with you.":"That didn't send. Check your connection and try again.";err.hidden=false}}}
+function renderAdmin(){$("#cartbar").hidden=true;const order={pending:0,approved:1,rejected:2,revoked:3};
+ const list=Object.values(APPS).map(a=>({a,st:statusOf(a.uid)})).sort((x,y)=>(order[x.st]-order[y.st])||(y.a.submittedAt-x.a.submittedAt));const pend=list.filter(x=>x.st==="pending").length;
+ $("#app").innerHTML=`<section><h1>Driver applications</h1><p class="lead">${pend?`${pend} waiting for review.`:"Nothing waiting for review."} Only approved drivers can see and accept orders.</p>${driveTabs()}
+  <div class="card">${list.length?list.map(({a,st})=>{const d=APPROVALS[a.uid];return`<div class="appcard"><h2 style="margin-bottom:4px">${esc(a.name)} <span class="status ${st}">${{pending:"Waiting",approved:"Approved",rejected:"Not approved",revoked:"Paused"}[st]}</span></h2>
+   <p class="note" style="margin:0">Applied ${ago(a.submittedAt)}${d&&st!=="pending"?` · decided ${ago(d.at)}`:""}</p>${appDetails(a)}
+   <p class="note" style="margin:0 0 8px">Confirmed: ${AP_CHECKS.filter(([k])=>a.checks&&a.checks[k]).length} of ${AP_CHECKS.length} requirements.</p>
+   ${d&&d.reason&&st!=="pending"?`<p class="note">Note sent: ${esc(d.reason)}</p>`:""}
+   <label class="f">Note to the applicant (optional for approval, needed to decline)<input id="why-${esc(a.uid)}" maxlength="200"></label>
+   <div class="toolbar" style="margin:0">${st!=="approved"?`<button class="btn go" data-dec="approved" data-uid="${esc(a.uid)}" type="button">Approve</button>`:""}${st==="pending"?`<button class="btn ghost" data-dec="rejected" data-uid="${esc(a.uid)}" type="button">Decline</button>`:""}${st==="approved"?`<button class="btn ghost" data-dec="revoked" data-uid="${esc(a.uid)}" type="button">Pause access</button>`:""}</div></div>`}).join(""):`<p class="empty">No applications yet. Share the CanDasher link with people who want to drive.</p>`}</div></section>
+ <aside><div class="card"><h2>Before approving</h2><p style="margin:0 0 8px">CanDasher records what applicants say about themselves. It doesn't verify licenses or run background checks.</p><p style="margin:0">Check their license and insurance, and run the background check, before you approve.</p></div></aside>`;
+ document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=async()=>{const uid=b.dataset.uid,st=b.dataset.dec;const why=($("#why-"+CSS.escape(uid))||{}).value||"";
+  if(st!=="approved"&&!why.trim()){toast("Add a short note so the applicant knows why.");return}b.disabled=true;
+  try{await decide(uid,st,why.trim());toast(st==="approved"?"Approved. They can now accept orders.":st==="rejected"?"Declined.":"Access paused.")}catch(e){writeFail(e);b.disabled=false}})}
+function drvGeoLine(){if(!GEO.ok)return"";if(gpsFresh())return`<p class="geo">Using your phone's GPS.</p>`;const l=S.drv.ll;
+ if(l&&l.key===drvKey())return hasLL(l)?`<p class="geo">On the map: ${esc(l.label.split(",").slice(0,4).join(","))}</p>`:`<p class="geo bad">We couldn't find that starting address. Check the street and ZIP.</p>`;return""}
+async function locateDriver(){const k=drvKey();if(S.drv.street.trim().length<4||!/^\d{5}$/.test(S.drv.zip.trim())||(S.drv.ll&&S.drv.ll.key===k)||GEO.blocked)return;
+ const v=await geocode(k);if(drvKey()!==k||!v)return;S.drv.ll=hasLL(v)?{key:k,lat:v.lat,lng:v.lng,label:v.label}:{key:k,none:true};save();presenceSync();if(S.mode==="drive")render()}
+let watchId=null,lastGpsWrite=0;
+function askGps(){if(!("geolocation" in navigator)){toast("Location isn't available on this device.");return}
+ navigator.geolocation.getCurrentPosition(p=>{S.drv.gps={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()};save();presenceSync();render()},
+  ()=>{S.drv.useGps=false;save();toast("Couldn't get your location. Your starting address will be used instead.");render()},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+function ensureWatch(){const want=S.drv.useGps&&S.drv.online&&"geolocation" in navigator;
+ if(want&&watchId===null){watchId=navigator.geolocation.watchPosition(p=>{const now=Date.now();S.drv.gps={lat:p.coords.latitude,lng:p.coords.longitude,t:now};presenceSync();
+   const job=myJob();/* share the live position on the order, at most every 15 s and only after real movement */
+   if(job&&now-lastGpsWrite>15000){const old=job.driver.gps;if(!old||dist(old,S.drv.gps)>.02||now-old.t>60000){lastGpsWrite=now;patch(job.id,{driver:{...job.driver,gps:{lat:S.drv.gps.lat,lng:S.drv.gps.lng,t:now}}}).catch(()=>{})}}},
+  ()=>{},{enableHighAccuracy:true,maximumAge:5000})}
+ else if(!want&&watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}}
+async function accept(id,btn){if(drvStatus()!=="approved"){toast("Only approved drivers can accept orders.");return}if(btn)btn.disabled=true;const o=ORD[id];if(!o)return;const me=myDrv();const mi=dist(me,o.home);const now=Date.now();
+ try{const ok=await claim(id,{status:"accepted",driver:{uid:ME,name:S.drv.name.trim(),car:S.drv.car.trim(),plate:S.drv.plate.trim(),x:me.x,y:me.y,...(hasLL(me)?{lat:me.lat,lng:me.lng}:{})},departAt:now,simMs:simMs(mi),eta:mins(mi),bank:bankSnap(recommend(o.home)),stamps:{accepted:now}});
+  if(!ok){toast("Another driver just took that one.");if(btn)btn.disabled=false}else{presenceSync();toast("Pickup accepted. The donor has been notified.")}}catch(e){writeFail(e);if(btn)btn.disabled=false}}
+let passing={};async function pass(o){if(passing[o.id])return;passing[o.id]=1;try{await patch(o.id,{declined:[...(o.declined||[]),ME]})}catch(e){writeFail(e)}}
+
+/* ================= scanning ================= */
+let samplePromise=null;const getSample=()=>samplePromise||(samplePromise=window.claude&&window.claude.use?window.claude.use("sample").catch(()=>null):Promise.resolve(null));
+function openScan(){const root=$("#sheet-root");
+ root.innerHTML=`<div class="sheet" id="sheet"><div class="card" role="dialog" aria-modal="true" aria-labelledby="scan-t"><button class="x" id="scan-x" aria-label="Close">×</button><h2 id="scan-t">Scan an item</h2>
+  <label class="drop"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>Take a photo of the can or its barcode<small style="color:var(--muted)">On a phone this opens your camera</small><input type="file" accept="image/*" capture="environment" id="scan-file"></label>
+  <div id="scan-out"></div>
+  <form class="custom" id="upc-form"><label class="f">Or type the barcode number<input id="upc" inputmode="numeric" placeholder="12-digit UPC" maxlength="14"></label><button class="btn ghost" type="submit">Look up</button></form>
+  <p class="note">Try sample UPC 041331021987. Photos are identified by Claude when you allow it.</p></div></div>`;
+ const close=()=>root.innerHTML="";$("#scan-x").onclick=close;$("#sheet").onclick=e=>{if(e.target.id==="sheet")close()};
+ $("#upc-form").onsubmit=e=>{e.preventDefault();lookupUPC($("#upc").value.replace(/\D/g,""))};
+ $("#scan-file").onchange=e=>{const f=e.target.files[0];if(f)scanPhoto(f)}}
+function showResult(p,src){const out=$("#scan-out");if(!out)return;
+ out.innerHTML=`<div class="preview">${src?`<img alt="Your photo" src="${src}">`:can(p.c||"#6a32f2",64,78)}<div class="result" style="flex:1;margin:0"><small style="color:var(--muted);font-weight:800">${esc(p.how)}</small><br><b style="font-size:18px">${esc(p.name)}</b><br><small style="font-weight:700">${esc(p.size||(p.oz?p.oz+" oz":""))}</small>
+  <div class="qty" style="margin-top:10px"><button type="button" id="r-m">−</button><output id="r-q">1</output><button type="button" class="add" id="r-p">+</button><button class="btn" type="button" id="r-add" style="margin-left:auto;min-height:40px;padding:8px 14px">Add to cart</button></div></div></div>`;
+ let q=1;$("#r-m").onclick=()=>{q=Math.max(1,q-1);$("#r-q").textContent=q};$("#r-p").onclick=()=>{q++;$("#r-q").textContent=q};$("#r-add").onclick=()=>{$("#sheet-root").innerHTML="";addItem(p,q)}}
+function showMsg(html){const out=$("#scan-out");if(out)out.innerHTML=`<div class="result">${html}</div>`}
+function lookupUPC(code){if(!code){showMsg("Enter the numbers under the barcode.");return}const k=UPCS[code]||UPCS[code.padStart(12,"0")];
+ if(k)showResult({...byId(k),how:"Barcode "+code});else showMsg(`We don't know barcode ${esc(code)} yet. Snap a photo of the label instead, or add it by name in your cart.`)}
+async function shrink(file){const img=await createImageBitmap(file);const m=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*m);c.height=Math.round(img.height*m);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));return{blob,img,url:c.toDataURL("image/jpeg",.6)}}
+async function scanPhoto(file){showMsg(`<span class="spin"></span> Reading your photo…`);let s;try{s=await shrink(file)}catch(e){showMsg("That file couldn't be opened as a photo.");return}
+ if("BarcodeDetector" in window){try{const codes=await new BarcodeDetector({formats:["upc_a","upc_e","ean_13","ean_8"]}).detect(s.img);if(codes[0]){const v=codes[0].rawValue;if(UPCS[v]||UPCS[v.padStart(12,"0")]){lookupUPC(v);return}$("#upc").value=v}}catch(e){}}
+ showMsg(`<img alt="" src="${s.url}" style="width:72px;height:72px;object-fit:cover;border-radius:10px;float:left;margin-right:12px"><span class="spin"></span> Asking Claude what this is…<br><small style="color:var(--muted)">This can take a few seconds.</small>`);
+ const sample=await getSample();if(!sample){showMsg("Photo identification isn't available here. Type the barcode number below or add the item by name.");return}
+ const names=CATALOG.map(c=>c.id+": "+c.name).join("; ");
+ try{const r=await sample.json(`You identify canned or shelf-stable food in a photo for a food donation app. Reply with JSON only: {"found":true|false,"name":"short product name, e.g. 'Black beans'","brand":"brand or empty","size":"net weight as printed, e.g. '15 oz', or empty","oz":number or null,"category":"veg|fruit|protein|meal|beans|dairy","catalogId":"matching id from this list or empty","donatable":true|false,"reason":"one short sentence if not donatable (opened, glass, perishable, damaged)"}. Catalog: ${names}.`,{images:[s.blob],modelTier:"quick"});
+  if(!r||!r.found){showMsg("We couldn't spot a canned item in that photo. Try again with the label facing the camera, or add it by name.");return}
+  if(r.donatable===false){showMsg(`<b>${esc(r.name)}</b><br>Food banks usually can't accept this: ${esc(r.reason||"it may not be safe to donate")}.`);return}
+  const base=r.catalogId&&CATALOG.find(c=>c.id===r.catalogId);
+  showResult(base?{...base,how:"Identified from your photo"}:{name:[r.brand,r.name].filter(Boolean).join(" "),size:r.size,oz:+r.oz||15,cat:r.category,c:"#6a32f2",how:"Identified from your photo"},s.url)
+ }catch(e){showMsg(e&&e.code==="not_granted"?"Photo identification was turned off. Type the barcode or add the item by name.":"Couldn't identify that photo right now. Type the barcode or add the item by name.")}}
+
+$("#addr-pill").onclick=()=>{const el=$("#a-street");if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.focus()}};
+{const h=(location.hash||"").slice(1);S.mode=h.startsWith("dasher")?"drive":"donate";S.sub=subOf(h)}
+render();boot();
+locateDonor();locateDriver();
+}
+</script>
